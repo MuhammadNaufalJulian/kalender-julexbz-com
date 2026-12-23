@@ -27,10 +27,31 @@ h2{font-size:clamp(22px,4vw,30px)}
 p.sub{text-align:center;color:var(--mut);margin:0 auto;max-width:560px;padding:0 16px}
 section{padding:36px 0}
 .stage{position:relative;margin-top:20px}
-#rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 50% 12px;scrollbar-width:none}
-#rail::-webkit-scrollbar{display:none}
-#rail a{flex:0 0 min(62vw,270px);min-width:0;scroll-snap-align:center;text-decoration:none;color:var(--mut);text-align:center;font-size:14px}
-#rail img{width:100%;aspect-ratio:310/470;object-fit:cover;border-radius:6px;box-shadow:0 10px 30px #0003;display:block;margin-bottom:8px}
+.hero{position:relative;overflow:hidden;min-height:max(600px,92vh);min-height:max(600px,92svh);display:flex;align-items:center;justify-content:center;background:#12343a}
+#wall{position:absolute;inset:-12% -8%;display:flex;gap:14px;transform:rotate(-6deg)}
+.col{flex:1;min-width:0}
+.col>div{display:flex;flex-direction:column;animation:up 60s linear infinite}
+.col:nth-child(even)>div{animation-direction:reverse;animation-duration:75s}
+.col img{width:100%;height:auto;border-radius:8px;margin-bottom:14px;box-shadow:0 6px 18px #0006}
+@keyframes up{to{transform:translateY(-50%)}}
+.veil{position:absolute;inset:0;background:radial-gradient(ellipse at center,#0c1a20f0 0,#0c1a20c4 38%,#0c1a2033 100%)}
+.box{position:relative;text-align:center;color:#fff;padding:24px;max-width:720px}
+.box h1{margin:14px 0}.box p{margin:0 auto 24px;max-width:520px;color:#e6eef0}
+.pill{display:inline-block;background:#ffffff22;border:1px solid #ffffff55;border-radius:99px;padding:6px 16px;font-size:14px}
+.ghost{display:block;margin-top:18px;color:#fff}
+#tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px 12px}
+#tabs button{font:600 14px Montserrat,sans-serif;padding:9px 18px;border-radius:99px;border:1px solid #8886;background:var(--card);color:var(--ink);cursor:pointer}
+#tabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#mosaic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1000px;margin:0 auto;padding:0 14px}
+@media (max-width:700px){#mosaic{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#mosaic a{display:block;text-decoration:none;color:var(--mut);font-size:13px;text-align:center;transition:opacity .5s,transform .5s}
+#mosaic a.out{opacity:0;transform:scale(.9)}
+#mosaic img{width:100%;aspect-ratio:2/3;object-fit:contain;display:block;margin-bottom:6px;filter:drop-shadow(0 6px 10px #0003)}
+#mosaic.wide img{aspect-ratio:7/5}
+.num{display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--hot);color:#fff;align-items:center;justify-content:center;font-weight:800}
+.pulse{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.col>div,.pulse{animation:none}#mosaic a{transition:none}}
 .cta{display:inline-block;background:var(--hot);color:#fff;text-decoration:none;font-weight:800;border:0;border-radius:99px;padding:15px 28px;font:800 17px Montserrat,sans-serif;cursor:pointer;box-shadow:0 8px 24px #e8457c66}
 .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
 .arrows{display:flex;justify-content:center;gap:12px}
@@ -46,22 +67,40 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
 </style>
 </head>
 <body>
-<section>
-<h1>Kalender 2027 dengan fotomu sendiri</h1>
-<p class="sub">Pilih desain, pasang foto keluarga atau usahamu, tandai tanggal ulang tahun. Bisa langsung dari HP.</p>
-<div class="stage">
-<div id="rail"></div>
-<a class="cta mid" href="editor.html">Buat kalender kamu sekarang</a>
+<header class="hero">
+<div id="wall" aria-hidden="true"></div>
+<div class="veil"></div>
+<div class="box">
+<span class="pill">🎉 Kalender 2027 sudah bisa dibuat</span>
+<h1>Setahun penuh<br>wajah orang tersayang</h1>
+<p>Pasang fotomu, tandai ulang tahunnya, jadikan kalender dinding, 1 lembar, atau kalender meja. Langsung dari HP.</p>
+<a class="cta pulse" href="editor.html">Buat kalender kamu sekarang</a>
+<a class="ghost" href="#galeri">Lihat <b id="count">banyak</b> contoh desain ↓</a>
 </div>
-<div class="arrows"><button id="prev" aria-label="Sebelumnya">‹</button><button id="next" aria-label="Berikutnya">›</button></div>
-<p class="sub">Geser untuk melihat desain lain. Ketuk desain untuk langsung memakainya.</p>
+</header>
+
+<section id="galeri">
+<h2>Pilih gayamu</h2>
+<p class="sub">Ketuk desain mana saja, langsung bisa diedit.</p>
+<div id="tabs"></div>
+<div id="mosaic"></div>
+<p style="text-align:center;margin-top:24px"><a class="cta" href="editor.html">Lihat semua &amp; mulai desain</a></p>
+</section>
+
+<section>
+<h2>Cuma 3 langkah</h2>
+<div class="cards">
+<div class="card"><span class="num">1</span><h3>Pilih desain</h3>Dinding, 1 lembar 12 bulan, atau meja.</div>
+<div class="card"><span class="num">2</span><h3>Masukkan foto &amp; tanggal</h3>Ulang tahun, anniversary, sampai jadwal usaha.</div>
+<div class="card"><span class="num">3</span><h3>Pesan</h3>Terima file desainnya, atau kalender jadi diantar ke rumah.</div>
+</div>
 </section>
 
 <section>
 <h2>Dua pilihan</h2>
 <div class="cards">
-<div class="card"><h3>1. Unduh desain sendiri</h3>Buat desainmu, bayar, lalu file siap cetak dikirim lewat WhatsApp. Cetak di percetakan pilihanmu.<p><a class="cta" href="editor.html">Mulai desain</a></p></div>
-<div class="card"><h3>2. Kalender jadi, diantar</h3>Kami cetak dan kirim ke alamatmu. Harga dan ongkir dikonfirmasi lewat WhatsApp.<p><a class="cta" href="#pesan">Pesan langsung</a></p></div>
+<div class="card"><h3>Unduh desain sendiri</h3>Buat desainmu, bayar, lalu file siap cetak dikirim lewat WhatsApp.<p><a class="cta" href="editor.html">Mulai desain</a></p></div>
+<div class="card"><h3>Kalender jadi, diantar</h3>Kami cetak dan kirim ke alamatmu. Harga dan ongkir dikonfirmasi lewat WhatsApp.<p><a class="cta" href="#pesan">Pesan langsung</a></p></div>
 </div>
 </section>
 
@@ -83,23 +122,31 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px}
 <script src="config.js"></script>
 <script src="slides/list.js"></script>
 <script>
-const $=id=>document.getElementById(id),rail=$('rail');
-for(const [k,name] of window.SLIDES||[]){
- const a=document.createElement('a');a.href='editor.html#t-'+k;
- const im=new Image();im.src=`slides/${k}.jpg`;im.alt='Template '+name;im.width=310;im.height=470;
- a.append(im,name);rail.append(a);$('tpl').add(new Option(name,name));
-}
-let i=2,hold=0;
-function go(n,smooth=true){const L=rail.children.length;if(!L)return;i=(n+L)%L;const el=rail.children[i];rail.scrollTo({left:el.offsetLeft-rail.offsetLeft-(rail.clientWidth-el.clientWidth)/2,behavior:smooth?'smooth':'auto'})}
-rail.style.position='relative';
-function nearest(){const c=rail.scrollLeft+rail.clientWidth/2;let best=0,d=1e9;[...rail.children].forEach((el,j)=>{const x=Math.abs(el.offsetLeft+el.clientWidth/2-c);if(x<d){d=x;best=j}});return best}
-const pause=()=>{hold=Date.now()+8000};
-for(const e of['pointerdown','wheel','touchstart'])rail.addEventListener(e,pause,{passive:true});
-$('prev').onclick=()=>{pause();go(nearest()-1)};$('next').onclick=()=>{pause();go(nearest()+1)};
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(Date.now()>hold&&!document.hidden)go(i+1)},3000);
-requestAnimationFrame(()=>go(2,false));
+const $=id=>document.getElementById(id),ALL=window.SLIDES||[],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pic=(k,name,lazy)=>{const im=new Image();if(lazy)im.loading='lazy';im.decoding='async';im.src=`slides/${k}.jpg`;im.alt=name;return im};
+for(const [k,name] of ALL)$('tpl').add(new Option(name,name));
+/* dinding kolase bergerak */
+const cols=innerWidth<700?3:6,mix=shuffle(ALL);
+for(let c=0;c<cols;c++){const col=document.createElement('div'),run=document.createElement('div');col.className='col';
+ const set=mix.filter((_,i)=>i%cols===c).slice(0,8);for(const [k,name] of [...set,...set]){const im=pic(k,'');im.width=200;im.height=k.startsWith('d_')?143:300;run.append(im)}
+ col.append(run);$('wall').append(col)}
+/* kolase yang berganti-ganti */
+const CATS=[['dinding','Dinding'],['lembar','1 Lembar 12 Bulan'],['meja','Kalender Meja']];
+let cat='dinding',queue=[],slot=0,pause=false;
+const tile=([k,name])=>{const a=document.createElement('a');a.href='editor.html#t-'+k;a.append(pic(k,'Template '+name,true),name);return a};
+function show(c){cat=c;const list=shuffle(ALL.filter(s=>s[2]===c));queue=list.slice(8);$('mosaic').className=c==='meja'?'wide':'';$('mosaic').replaceChildren(...list.slice(0,8).map(tile));
+ $('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
+for(const [c,label] of CATS){const b=document.createElement('button');b.dataset.c=c;b.textContent=label;b.onclick=()=>show(c);$('tabs').append(b)}
+show(cat);
+$('mosaic').onpointerenter=()=>pause=true;$('mosaic').onpointerleave=()=>pause=false;
+if(!still)setInterval(()=>{const box=$('mosaic');if(pause||document.hidden||!queue.length||!box.children.length)return;
+ const old=box.children[slot=(slot+3)%box.children.length];old.classList.add('out');
+ setTimeout(()=>{if(!old.isConnected)return;const key=old.getAttribute('href').split('#t-')[1],next=queue.shift(),fresh=tile(next);queue.push(ALL.find(s=>s[0]===key));fresh.classList.add('out');old.replaceWith(fresh);
+  fresh.querySelector('img').decode().catch(()=>{}).then(()=>fresh.classList.remove('out'))},500)},1500);
+$('count').textContent='semua';
 $('form').onsubmit=e=>{e.preventDefault();
- const name=$('name').value.trim(),wa=$('wa').value.replace(/\D/g,''),addr=$('addr').value.trim(),toko=String(window.CONFIG?.waNumber||'').replace(/\D/g,'');
+ const name=$('name').value.trim(),wa=$('wa').value.replace(/\D/g,''),addr=$('addr').value.trim(),toko=String(window.CONFIG?.waNumber||'').replace(/\D/g,'').replace(/^0/,'62');
  const bad=!name?'Isi nama kamu.':!/^(0|62)8\d{7,12}$/.test(wa)?'Nomor WhatsApp belum benar (contoh 08123456789).':addr.length<15?'Isi alamat lengkap.':toko.length<9?'Pemesanan belum aktif: nomor WhatsApp toko belum diatur.':'';
  $('msg').textContent=bad;if(bad)return;
  const text=['Halo, saya mau pesan Kalender 2027 (diantar).',`Nama: ${name}`,`WhatsApp: ${wa}`,`Alamat: ${addr}`,`Desain: ${$('tpl').value}`,`Jumlah: ${Math.max(1,+$('qty').value||1)}`].join('\n');
