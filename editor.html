@@ -110,6 +110,8 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 </details>
 
 <details open><summary>1. Template &amp; ukuran</summary>
+<label>Jumlah lembar (12 bulan)</label>
+<select data-k="sheets"><option value="auto">Sesuai template</option><option value="1">1 lembar (12 bulan sekaligus)</option><option value="3">3 lembar (4 bulan per lembar)</option><option value="6">6 lembar (2 bulan per lembar)</option><option value="13">13 lembar (sampul + 12 bulan)</option></select>
 <label>Tata letak</label>
 <select data-k="layout">
 <option value="klasik">Klasik: foto + 1 bulan (12 lembar)</option>
@@ -162,14 +164,17 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <details open><summary>2. Foto halaman ini</summary>
 <small>Tip: ketuk area foto di pratinjau untuk memilih gambar.</small>
 <label class="chk"><input type="checkbox" data-k="sample"> Tampilkan contoh ilustrasi orang (bertanda CONTOH)</label>
-<div id="slotWrap"><label>Bingkai foto yang diisi</label><select id="slot"><option value="">Foto utama</option><option value="#2">Foto 2</option><option value="#3">Foto 3</option><option value="#4">Foto 4</option><option value="#5">Foto 5</option></select></div>
+<div class="row"><div><label>Kolase: foto per lembar</label><select data-k="nfoto"><option value="0">Sesuai template</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>9</option><option>12</option></select></div>
+<div><label>Bentuk foto kolase</label><select data-k="shape"><option value="landscape">Lanskap (mendatar)</option><option value="portrait">Potret (tegak)</option></select></div></div>
+<small id="gridNote"></small>
+<div id="slotWrap"><label>Bingkai foto yang diisi</label><select id="slot"></select></div>
 <input type="file" id="photo" accept="image/*">
 <label>Perbesar</label><input type="range" id="zoom" min="1" max="3" step="0.01">
 <label>Geser kiri–kanan</label><input type="range" id="px" min="0" max="1" step="0.01">
 <label>Geser atas–bawah</label><input type="range" id="py" min="0" max="1" step="0.01">
 <label>Teks keterangan</label><input type="text" id="caption" placeholder="mis. Selamat Tahun Baru">
 <div class="row" style="margin-top:8px"><button id="delPhoto">Hapus foto</button><button id="allPhoto">Pakai di semua</button></div>
-<label>Isi banyak sekaligus (urut Januari → Desember)</label><input type="file" id="bulk" accept="image/*" multiple>
+<label>Isi banyak sekaligus (urut lembar, lalu bingkai)</label><input type="file" id="bulk" accept="image/*" multiple>
 <small id="dpiInfo"></small>
 </details>
 
@@ -244,6 +249,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 
 <dialog id="dlg">
 <b id="dTitle" tabindex="-1" autofocus></b>
+<canvas id="dPrev" aria-label="Pratinjau tanggal" style="display:block;width:100%;height:auto;margin:8px 0;border:1px solid var(--line);border-radius:6px"></canvas>
 <div id="dExist"></div>
 <label>Tanggal</label><input type="date" id="dDate" min="2027-01-01" max="2027-12-31">
 <label>Status</label><select id="dType"></select>
@@ -306,7 +312,7 @@ const RESMI=`2027-01-01 | Tahun Baru Masehi | L
 2027-12-25 | Hari Raya Natal | L
 2027-12-26 | Isra Mikraj | L`;
 const FONTS=['Montserrat','Poppins','Playfair Display','Lora','Oswald','Nunito','Fredoka','Cinzel','Dancing Script','Bebas Neue','Pacifico','Abril Fatface','Quicksand','Caveat'];
-const DEF={layout:'klasik',size:'310x470',cw:300,ch:450,cover:true,company:'NAMA USAHA ANDA',slogan:'Melayani dengan sepenuh hati',contact:'Jl. Contoh No. 1, Kota Anda\nTelp/WA 08xx-xxxx-xxxx',fontHead:'Montserrat',fontBody:'Poppins',accent:'#1d5c63',paper:'#ffffff',ink:'#222222',red:'#d12a2a',weekStart:'0',pasaran:true,mini:true,legend:true,cutiRed:true,bleed:3,safe:10,bind:12,dpi:'300',color:'cmyk',marks:true,guides:true,hol:RESMI,photos:{},logo:null,theme:'laut',cell:'polos',deco:'none',edge:'lurus',moments:[],strip:true,hero:true,sample:true};
+const DEF={layout:'klasik',size:'310x470',cw:300,ch:450,cover:true,company:'NAMA USAHA ANDA',slogan:'Melayani dengan sepenuh hati',contact:'Jl. Contoh No. 1, Kota Anda\nTelp/WA 08xx-xxxx-xxxx',fontHead:'Montserrat',fontBody:'Poppins',accent:'#1d5c63',paper:'#ffffff',ink:'#222222',red:'#d12a2a',weekStart:'0',pasaran:true,mini:true,legend:true,cutiRed:true,bleed:3,safe:10,bind:12,dpi:'300',color:'cmyk',marks:true,guides:true,hol:RESMI,photos:{},logo:null,theme:'laut',sheets:'auto',nfoto:'0',shape:'landscape',cell:'polos',deco:'none',edge:'lurus',moments:[],strip:true,hero:true,sample:true};
 const TH=(name,accent,paper,ink,red,fontHead,fontBody,deco,edge,cell)=>({name,accent,paper,ink,red,fontHead,fontBody,deco,edge,cell});
 const THEMES={
  laut:TH('Laut Tenang','#1d5c63','#ffffff','#222222','#d12a2a','Montserrat','Poppins','none','lurus','polos'),
@@ -484,7 +490,15 @@ function events(){const e={};for(const l of S.hol.split('\n')){const p=l.split('
 const pasaran=(y,m,d)=>PASARAN[(((Date.UTC(y,m,d)-Date.UTC(1945,7,17))/864e5)%5+5)%5];
 function dims(){if(S.size==='custom')return[Math.min(700,Math.max(80,+S.cw||300)),Math.min(1000,Math.max(80,+S.ch||450))];return S.size.split('x').map(Number)}
 const isPoster=l=>l==='poster'||/^p[A-Z]/.test(l);
-function pages(){const l=S.layout,p=[];if(S.cover&&!isPoster(l))p.push({key:'cover',name:'Sampul',months:[]});
+/* mode grid rapi: dipakai bila jumlah lembar diubah dari bawaan template, atau kolase diaktifkan */
+function useGrid(){const l=S.layout,sh=S.sheets;return +S.nfoto>0||sh==='3'||sh==='6'||(sh==='1'&&!isPoster(l))||(sh==='13'&&(isPoster(l)||l==='dua'||l==='tiga'))}
+function slotCount(pg){if(!pg)return 1;if(useGrid())return +S.nfoto||1;if(pg.key==='cover')return 1;return S.layout==='pKolase'?5:['kolase','film'].includes(S.layout)?3:1}
+const slotsOf=pg=>[...Array(slotCount(pg)).keys()].map(i=>i?'#'+(i+1):'');
+function pages(){const l=S.layout,p=[];
+ if(S.sheets!=='auto'){const c=+S.sheets;if(c===1)return[{key:'poster',name:'1 lembar setahun',months:[...Array(12).keys()]}];
+  const n=c===13?1:12/c;if(c===13)p.push({key:'cover',name:'Sampul',months:[]});
+  for(let i=0;i<12;i+=n)p.push({key:'m'+i,name:n>1?BULAN[i]+' – '+BULAN[i+n-1]:BULAN[i],months:[...Array(n).keys()].map(j=>i+j)});return p}
+ if(S.cover&&!isPoster(l))p.push({key:'cover',name:'Sampul',months:[]});
  if(isPoster(l))return[{key:'poster',name:'Poster setahun',months:[...Array(12).keys()]}];
  const n=l==='dua'?2:l==='tiga'?3:1;
  for(let i=0;i<12;i+=n){const ms=[...Array(n).keys()].map(j=>i+j);p.push({key:'m'+i,name:n>1?BULAN[i]+' – '+BULAN[i+n-1]:BULAN[i],months:ms})}return p}
@@ -597,7 +611,8 @@ function strip(P,list,x,y,w,h){const n=Math.min(list.length,6),cw=w/Math.max(n,3
   P.face(m,lx+cw*.05+r,y+h/2,r*.9);const tx=lx+cw*.08+2*r,max=cw*.88-2*r;
   P.text(m.name||t.l,tx,y+h*.38,h*.26,{w:800,max});P.text(`${d} ${BULAN[mm]}`,tx,y+h*.63,h*.18,{c:S.ink,max});
   P.text(n<list.length&&i===n-1?`+${list.length-n} lainnya`:t.l+(age(m)?` ke-${age(m)}`:''),tx,y+h*.85,h*.17,{w:600,c:t.c,max})})}
-function legendList(m){const ev=events(),out=[];Object.keys(ev).sort().forEach(k=>{if(+k.slice(0,4)===YEAR&&+k.slice(5,7)===m+1)for(const e of ev[k]){if(e.k==='C'&&!S.cutiRed)continue;const last=out[out.length-1],d=+k.slice(8);if(last&&last.t===e.t&&last.to===d-1)last.to=d;else out.push({from:d,to:d,t:e.t,k:e.k})}});for(const v of (S.strip&&monthMoms(m).length<=6&&['klasik','penuh','angka','polaroid','keluarga'].includes(S.layout)?[]:monthMoms(m))){const d=+v.date.slice(8);out.push({from:d,to:d,t:momLabel(v),k:'M',c:typeOf(v).c})}return out.sort((a,b)=>a.from-b.from)}
+let manyMonths=false;
+function legendList(m){const ev=events(),out=[];Object.keys(ev).sort().forEach(k=>{if(+k.slice(0,4)===YEAR&&+k.slice(5,7)===m+1)for(const e of ev[k]){if(e.k==='C'&&!S.cutiRed)continue;const last=out[out.length-1],d=+k.slice(8);if(last&&last.t===e.t&&last.to===d-1)last.to=d;else out.push({from:d,to:d,t:e.t,k:e.k})}});for(const v of (!manyMonths&&S.strip&&monthMoms(m).length<=6&&(useGrid()||['klasik','penuh','angka','polaroid','keluarga'].includes(S.layout))?[]:monthMoms(m))){const d=+v.date.slice(8);out.push({from:d,to:d,t:momLabel(v),k:'M',c:typeOf(v).c})}return out.sort((a,b)=>a.from-b.from)}
 function legend(P,m,x,y,w,h,o={}){const L=legendList(m);if(!L.length)return;const cols=w>150?3:2,rows=Math.ceil(L.length/cols),lh=Math.min(h/rows,w*.032,6.5),cw=w/cols;
  L.forEach((e,i)=>{const lx=x+(i%cols)*cw,ly=y+lh*(Math.floor(i/cols)+.8),d=e.from===e.to?''+e.from:e.from+'–'+e.to,c=e.c?e.c:e.k==='L'?(o.red||S.red):e.k==='C'?'#e07b00':(o.ink||S.accent);
   P.text(d,lx,ly,lh*.7,{w:600,c});P.text(e.t,lx+lh*2.4,ly,lh*.68,{c:o.ink||S.ink,max:cw-lh*2.8})})}
@@ -784,7 +799,31 @@ function deskLayout(P,pg,ph,cheer,opt){const l=S.layout;if(!/^m[A-Z]/.test(l))re
   cheer(cx-r*1.1,cy-r,r*2.2,r*2.1);deskBlock(P,m,land?{x:cx+r*1.25,y:A.y,w:W-safe-cx-r*1.25,h:A.h}:{x:A.x,y:cy+r*1.2,w:A.w,h:H-safe-cy-r*1.2},{hit})}
  return true}
 
+/* kolase: n bingkai dengan bentuk yang sama, disusun paling besar di dalam kotak */
+function collage(P,pg,ph,box,opt){const n=+S.nfoto||1,ctx=P.ctx,s=P.s,X=v=>(v+P.b)*s,[W,H]=dims(),u=Math.min(W,H),g=u*.012,ar=S.shape==='portrait'?3/4:4/3;
+ let best=null;for(let cols=1;cols<=n;cols++){const rows=Math.ceil(n/cols),fw=Math.min((box.w-g*(cols-1))/cols,(box.h-g*(rows-1))/rows*ar);if(!best||fw>best.fw)best={cols,rows,fw}}
+ const{cols,rows,fw}=best,fh=fw/ar,y0=box.y+(box.h-rows*fh-g*(rows-1))/2,base=pg.months[0]??0;
+ for(let i=0;i<n;i++){const r=Math.floor(i/cols),inRow=Math.min(cols,n-r*cols),x=box.x+(box.w-inRow*fw-g*(inRow-1))/2+(i%cols)*(fw+g),y=y0+r*(fh+g),sl=i?'#'+(i+1):'',src=i?S.photos[pg.key+sl]:ph;
+  ctx.save();ctx.beginPath();ctx.roundRect(X(x),X(y),fw*s,fh*s,u*.014*s);ctx.clip();P.photo(src,x,y,fw,fh,base+i,true);ctx.restore();
+  if(opt.hit)hits[hits.length-1].slot=sl;
+  if(opt.preview&&i&&!src?.src)P.text('+ Foto',x+fw/2,y+fh/2,Math.min(fw*.16,u*.03),{w:600,a:'center',c:'#ffffff'})}}
+function gridLayout(P,pg,ph,opt){const[W,H]=dims(),safe=Math.max(3,+S.safe),bd=Math.max(10,+S.bind),A={x:safe,y:safe+bd,w:W-2*safe,h:H-2*safe-bd},u=Math.min(W,H),land=W>H,n=pg.months.length,head={f:S.fontHead,w:800},gap=u*.02;
+ const fr=(land?{1:.48,2:.42,4:.38,12:.32}:{1:.44,2:.38,4:.32,12:.25})[n]||.4;
+ const box=land?{x:A.x,y:A.y,w:A.w*fr,h:A.h}:{x:A.x,y:A.y,w:A.w,h:A.h*fr};
+ collage(P,pg,ph,box,opt);
+ const C=land?{x:box.x+box.w+gap,y:A.y,w:A.w-box.w-gap,h:A.h}:{x:A.x,y:box.y+box.h+gap,w:A.w,h:A.h-box.h-gap};
+ if(n===1){const m=pg.months[0];if(S.size==='210x150')deskBlock(P,m,C,{hit:opt.hit});else monthBlock(P,m,C,ph,{hit:opt.hit});return}
+ const bh=Math.min(u*.075,C.h*.1),th=Math.min(C.h*.075,C.w*.09),first=pg.months[0],last=pg.months[n-1];
+ P.text(n===12?`KALENDER ${YEAR}`:`${BULAN[first]} – ${BULAN[last]} ${YEAR}`,C.x,C.y+th*.8,th*.75,{...head,c:S.accent,max:C.w});
+ const area={x:C.x,y:C.y+th*1.15,w:C.w,h:C.h-th*1.15-bh-gap*.5};
+ let cols=1,score=0;for(const c of[1,2,3,4,6]){if(c>n||n%c)continue;const v=Math.min(area.w/c,area.h/(n/c)*1.15);if(v>score){score=v;cols=c}}
+ const rows=n/cols,cw=area.w/cols,ch=area.h/rows,gx=Math.min(cw,ch)*.04;
+ pg.months.forEach((mm,i)=>{const x=area.x+(i%cols)*cw+gx,y=area.y+Math.floor(i/cols)*ch,w=cw-2*gx,t=Math.min(ch*.1,w*.085),lg=S.legend?ch*(n===12?.18:.17):0;
+  P.text(BULAN[mm],x,y+t,t,{...head,c:S.accent});grid(P,mm,x,y+t*1.3,w,ch-t*1.3-lg-ch*.03,{tiny:n===12,hit:opt.hit});if(lg)legend(P,mm,x,y+ch-lg-ch*.02,w,lg)});
+ brand(P,C.x,C.y+C.h-bh,C.w,bh)}
+
 function draw(ctx,pg,s,b,opt={}){
+ manyMonths=pg.months.length>1;
  const [W,H]=dims(),P=painter(ctx,s,b);P.b=b;P.H=H;P.hit=opt.hit;
  const land=W>H,u=Math.min(W,H),safe=Math.max(3,+S.safe),bind=Math.max(10,+S.bind),A={x:safe,y:safe+bind,w:W-2*safe,h:H-2*safe-bind};
  const own=S.photos[pg.key],m=pg.months[0]??0,head={f:S.fontHead,w:800};
@@ -794,7 +833,7 @@ function draw(ctx,pg,s,b,opt={}){
  P.rect(-b,-b,W+2*b,H+2*b,S.paper);
  ctx.save();ctx.translate(b*s,b*s);paperDeco(ctx,W*s,H*s);ctx.restore();
  if(pg.key==='cover'){
-  const ph_h=H*.72;P.photo(ph,-b,-b,W+2*b,ph_h+b,0);
+  const ph_h=H*.72;if(+S.nfoto>1)collage(P,pg,ph,{x:safe,y:safe+bind,w:A.w,h:ph_h-safe-bind-u*.02},opt);else P.photo(ph,-b,-b,W+2*b,ph_h+b,0);
   P.rect(-b,ph_h,W+2*b,H-ph_h+b,S.accent);
   const by=ph_h+(H-ph_h)*.08,bh=H-safe-by;
   P.text(String(YEAR),W/2,by+bh*.4,Math.min(bh*.48,W*.24),{...head,a:'center',c:'#ffffff'});
@@ -802,6 +841,7 @@ function draw(ctx,pg,s,b,opt={}){
   P.text(S.company,W/2,by+bh*.72,Math.min(bh*.12,W*.07),{...head,a:'center',c:'#ffffff',max:A.w});
   P.text((ph&&ph.cap)||S.slogan,W/2,by+bh*.83,Math.min(bh*.065,W*.035),{a:'center',c:'#ffffff',max:A.w});
   P.text(S.contact.replace(/\n/g,'  •  '),W/2,by+bh*.96,Math.min(bh*.05,W*.025),{a:'center',c:'#ffffff',max:A.w});
+ } else if(useGrid()){gridLayout(P,pg,ph,opt);
  } else if(S.layout==='poster'){
   const cols=land?4:3,rows=12/cols,hh=A.h*.27;
   P.photo(ph,-b,-b,W+2*b,A.y+hh+b,0);
@@ -865,7 +905,11 @@ function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
  $('custom').style.display=S.size==='custom'?'grid':'none';
  photoInfo(list[page]);
 })}
-function photoInfo(pg){$('slotWrap').style.display=['kolase','film','pKolase'].includes(S.layout)&&pg.key!=='cover'?'':'none';$('slot').value=slot;const ph=S.photos[pg.key+(['kolase','film','pKolase'].includes(S.layout)?slot:'')];$('zoom').value=ph?.zoom||1;$('px').value=ph?.px??.5;$('py').value=ph?.py??.5;if(document.activeElement!==$('caption'))$('caption').value=ph?.cap||'';
+function photoInfo(pg){const list=slotsOf(pg);if(!list.includes(slot))slot='';$('slotWrap').style.display=list.length>1?'':'none';
+ $('slot').replaceChildren(...list.map((v,i)=>new Option(`Foto ${i+1}`,v)));$('slot').value=slot;
+ $('gridNote').textContent=useGrid()?'Tampilan memakai susunan kolase rapi; warna, font, dan hiasan template tetap.':'';
+ document.querySelector('[data-k=cover]').disabled=S.sheets!=='auto';
+ const ph=S.photos[pg.key+slot];$('zoom').value=ph?.zoom||1;$('px').value=ph?.px??.5;$('py').value=ph?.py??.5;if(document.activeElement!==$('caption'))$('caption').value=ph?.cap||'';
  const im=ph&&img(ph.src);let t='';if(im){const [W,H]=dims();const dpi=Math.round(Math.min(im.naturalWidth/W,im.naturalHeight/(H*.55))*25.4/(ph.zoom||1));t=`Foto ${im.naturalWidth}×${im.naturalHeight} px, kira-kira ${dpi} dpi.`+(dpi<150?' Resolusi rendah, hasil cetak bisa pecah.':'')}$('dpiInfo').textContent=t}
 
 /* ---------- simpan otomatis ---------- */
@@ -902,11 +946,11 @@ $('hol').oninput=e=>{S.hol=e.target.value;changed()};
 $('resetHol').onclick=()=>{S.hol=RESMI;syncForm();changed()};
 const read=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
 const cur=()=>pages()[page];
-const photoKey=()=>cur().key+(['kolase','film','pKolase'].includes(S.layout)?slot:'');
+const photoKey=()=>cur().key+(slotCount(cur())>1?slot:'');
 $('slot').onchange=e=>{slot=e.target.value;render()};
 const setPhoto=async(key,file)=>{S.photos[key]={zoom:1,px:.5,py:.5,cap:S.photos[key]?.cap||'',src:await shrink(file,4000)}};
 $('photo').onchange=async e=>{const f=e.target.files[0];if(f){try{await setPhoto(photoKey(),f);changed()}catch(x){$('dpiInfo').textContent='Foto ini tidak bisa dibaca. Coba JPG atau PNG.'}}e.target.value=''};
-$('bulk').onchange=async e=>{const t=pages().filter(p=>p.key!=='cover'),f=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));for(let i=0;i<Math.min(t.length,f.length);i++)await setPhoto(t[i].key,f[i]);e.target.value='';changed()};
+$('bulk').onchange=async e=>{const t=pages().filter(p=>p.key!=='cover').flatMap(p=>slotsOf(p).map(sl=>p.key+sl)),f=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));for(let i=0;i<Math.min(t.length,f.length);i++)await setPhoto(t[i],f[i]);e.target.value='';changed()};
 for(const [id,k] of[['zoom','zoom'],['px','px'],['py','py'],['caption','cap']])$(id).oninput=e=>{const key=photoKey();(S.photos[key]||={})[k]=k==='cap'?e.target.value:+e.target.value;changed()};
 $('delPhoto').onclick=()=>{delete S.photos[photoKey()];changed()};
 $('allPhoto').onclick=()=>{const p=S.photos[photoKey()];if(p?.src){for(const q of pages())S.photos[q.key]={...p,cap:S.photos[q.key]?.cap||''};changed()}};
@@ -919,12 +963,22 @@ $('next').onclick=()=>{page=(page+1)%pages().length;render()};
 $('page').onchange=e=>{page=+e.target.value;render()};
 let dkey,edit=null,dphoto=null;
 $('dType').replaceChildren(...Object.entries(TYPES).map(([k,t])=>new Option(t.l,k)),new Option('Acara biasa (titik)','A'),new Option('Libur (merah)','L'),new Option('Cuti bersama','C'));
-const extra=()=>$('dExtra').style.display=TYPES[$('dType').value]?'':'none';$('dType').onchange=extra;
-function fill(mom,ev){edit=mom?{mom}:ev?{ev}:null;dphoto=mom?.photo||null;$('dType').value=mom?mom.type:ev?('LC'.includes(ev.k)?ev.k:'A'):'ultah';$('dText').value=mom?mom.name:ev?ev.t:'';$('dSince').value=mom?.since||'';$('dPhoto').value='';$('dHas').textContent=dphoto?'Foto sudah terpasang. Pilih file lain untuk mengganti.':'';$('dDel').disabled=!edit;extra()}
+const extra=()=>$('dExtra').style.display=TYPES[$('dType').value]?'':'none';
+/* pratinjau bulan di dalam dialog, berubah saat diketik */
+function preview(){const date=$('dDate').value,c=$('dPrev');if(!/^2027-\d\d-\d\d$/.test(date))return;
+ const m=+date.slice(5,7)-1,type=$('dType').value,name=$('dText').value.trim(),keepM=S.moments,keepH=S.hol;
+ S.moments=S.moments.filter(v=>v!==edit?.mom);
+ if(TYPES[type])S.moments.unshift({date,type,name,since:+$('dSince').value||null,photo:dphoto});else S.hol+=`\n${date} | ${name.replace(/\|/g,'/')||'Acara'} | ${type}`;
+ const w=140,hh=112,s=6;c.width=w*s;c.height=hh*s;const g=c.getContext('2d'),P=painter(g,s,0);P.b=0;P.H=hh;
+ try{P.rect(0,0,w,hh,S.paper);P.text(`${BULAN[m]} ${YEAR}`,4,10,8,{f:S.fontHead,w:800,c:S.accent});grid(P,m,4,13,132,86,{});
+  const list=legendList(m).filter(e=>e.from<=+date.slice(8)&&e.to>=+date.slice(8));P.text(list.map(e=>e.t).join(', ')||name,4,107,4.5,{max:132})}
+ finally{S.moments=keepM;S.hol=keepH}}
+$('dType').onchange=()=>{extra();preview()};for(const id of['dDate','dText','dSince'])$(id).addEventListener('input',preview);
+function fill(mom,ev){edit=mom?{mom}:ev?{ev}:null;dphoto=mom?.photo||null;$('dType').value=mom?mom.type:ev?('LC'.includes(ev.k)?ev.k:'A'):'ultah';$('dText').value=mom?mom.name:ev?ev.t:'';$('dSince').value=mom?.since||'';$('dPhoto').value='';$('dHas').textContent=dphoto?'Foto sudah terpasang. Pilih file lain untuk mengganti.':'';$('dDel').disabled=!edit;extra();preview()}
 function openDate(key,mom){dkey=key;$('dDate').value=key;const d=new Date(key+'T12:00');$('dTitle').textContent=mom?'Ubah momen':`${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}`;
  const M=moms(key),ev=events()[key]||[];const items=[...M.map(m=>[momLabel(m),()=>fill(m)]),...ev.map(e=>[e.t,()=>fill(null,e)])];
  $('dExist').replaceChildren(...(items.length?[...items,['+ Momen baru di tanggal ini',()=>fill()]]:[]).map(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='width:100%;margin-top:6px;text-align:left';b.onclick=f;return b}));
- fill(mom||M[0]);$('dlg').showModal()}
+ fill(mom||M[0]);$('dlg').showModal();fontsReady().then(preview)}
 $('view').onclick=e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/viewScale-S.bleed,y=(e.clientY-r.top)/viewScale-S.bleed,at=hits.filter(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h),d=at.find(h=>h.key);if(swiped){swiped=false;return}if(d)openDate(d.key);else if(at.some(h=>h.photo)){const f=at.find(h=>h.photo);slot=f.slot||'';$('slot').value=slot;showTab(fotoTab);$('photo').click()}};
 /* geser untuk ganti halaman */
 let sx=null,sy=0,swiped=false;
@@ -942,13 +996,14 @@ new ResizeObserver(()=>render()).observe($('stage'));
 $('addMom').onclick=()=>{const m=pages()[page].months[0]??0;openDate(iso(YEAR,m,1));fill()};
 async function shrink(file,max=900){const bm=await createImageBitmap(file),k=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)}
 let shrinking=null;
-$('dPhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;$('dHas').textContent='Memproses foto…';shrinking=shrink(f).then(u=>{dphoto=u;$('dHas').textContent='Foto siap.'}).catch(()=>{$('dHas').textContent='Foto ini tidak bisa dibaca. Coba JPG atau PNG.'})};
+$('dPhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;$('dHas').textContent='Memproses foto…';shrinking=shrink(f).then(u=>{dphoto=u;$('dHas').textContent='Foto siap.';preview()}).catch(()=>{$('dHas').textContent='Foto ini tidak bisa dibaca. Coba JPG atau PNG.'})};
 function dropOld(){if(edit?.mom)S.moments=S.moments.filter(m=>m!==edit.mom);if(edit?.ev){const lines=S.hol.split('\n'),i=lines.findIndex(l=>{const p=l.split('|').map(x=>x.trim());return p[0]===dkey&&(p[1]||'')===edit.ev.t});if(i>=0)lines.splice(i,1);S.hol=lines.join('\n')}}
 const done=()=>{syncForm();changed();$('dlg').close()};
 $('dOk').onclick=async()=>{await shrinking;const date=$('dDate').value,type=$('dType').value,name=$('dText').value.trim();if(!/^2027-\d\d-\d\d$/.test(date)){$('dTitle').textContent='Pilih tanggal di tahun 2027';return}
- const contoh=!!edit?.mom?.contoh&&edit.mom.photo===dphoto;dropOld();if(TYPES[type])S.moments.push({date,type,name,since:+$('dSince').value||null,photo:dphoto,contoh});else S.hol+=`\n${date} | ${(name||'Acara').replace(/\|/g,'/')} | ${type}`;done()};
+ const contoh=!!edit?.mom?.contoh&&edit.mom.photo===dphoto;dropOld();if(TYPES[type])S.moments.push({date,type,name,since:+$('dSince').value||null,photo:dphoto,contoh});else S.hol+=`\n${date} | ${(name||'Acara').replace(/\|/g,'/')} | ${type}`;done();gotoMonth(+date.slice(5,7)-1)};
 $('dDel').onclick=()=>{dropOld();done()};
 $('dNo').onclick=()=>$('dlg').close();
+function gotoMonth(m){const i=pages().findIndex(p=>p.months.includes(m));if(i>=0){page=i;render()}}
 function momList(){$('momList').replaceChildren(...[...S.moments].sort((a,b)=>a.date.localeCompare(b.date)).map(m=>{const row=document.createElement('div');row.className='mom';const b=document.createElement('button');b.textContent=`${+m.date.slice(8)} ${BULAN[+m.date.slice(5,7)-1].slice(0,3)} · ${momLabel(m)}${m.photo?' 📷':''}`;b.onclick=()=>openDate(m.date,m);row.append(b);return row}))}
 $('demo').onclick=()=>{const d=[['01-14','ultah','Sari',2019],['01-23','nikah','Budi & Rina',2015],['02-09','ultah','Dimas',1998],['03-20','wisuda','Ayu',null],['04-07','ultah','Nenek Wati',1952],['05-25','gajian','Gajian',null],['06-18','lahir','Adik Bima',null],['07-03','liburan','Ke Bali',null],['08-21','ultah','Raka',2021],['09-10','spesial','HUT Toko',2017],['10-15','ultah','Ayah',1975],['11-08','ultah','Ibu',1978],['12-12','nikah','Kakek & Nenek',1972]];
  for(const[n,[md,type,name,since]]of d.entries()){const date=`2027-${md}`;const face=type==='gajian'||type==='spesial'?null:sample([1,2,9,3,4,6,7,8,9,6,4,7,7,4][n],true).toDataURL('image/jpeg',.9);if(!S.moments.some(m=>m.date===date&&m.name===name))S.moments.push({date,type,name,since,photo:face,contoh:true})}syncForm();changed()};
@@ -958,14 +1013,14 @@ function applySize(k){const desk=/^d_/.test(k),sheet=/^s_/.test(k);if(desk){S.si
 /* galeri template */
 let thumbRun=0;
 const themeKeys=()=>CATS[cat]||Object.keys(THEMES);
-function drawThumb(c,k){const{name,...t}=THEMES[k],keep=S,size=sizeOf(k),[tw,th_]=size.split('x').map(Number);c.height=Math.round(c.width*th_/tw);S={...keep,...t,layout:LAYOUT_OF[k],sample:true,photos:{},logo:null,moments:[],size,safe:tw>th_?6:10,bind:10,bleed:0,pasaran:false,mini:false,legend:false,hero:false};
+function drawThumb(c,k){const{name,...t}=THEMES[k],keep=S,size=sizeOf(k),[tw,th_]=size.split('x').map(Number);c.height=Math.round(c.width*th_/tw);S={...keep,...t,layout:LAYOUT_OF[k],sheets:'auto',nfoto:'0',sample:true,photos:{},logo:null,moments:[],size,safe:tw>th_?6:10,bind:10,bleed:0,pasaran:false,mini:false,legend:false,hero:false};
  try{const list=pages();const q=list.find(p=>p.key!=='cover')||list[0];draw(c.getContext('2d'),{...q,months:q.months.length>1?q.months:[Object.keys(THEMES).indexOf(k)%12]},c.width/tw,0)}finally{S=keep}}
 function thumbs(){const run=++thumbRun,todo=[];
  $('cats').replaceChildren(...Object.keys(CATS).map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===cat);b.onclick=()=>{cat=n;thumbs()};return b}));
  $('themes').classList.toggle('wide',cat==='Meja');
  $('themes').replaceChildren(...themeKeys().map(k=>{const b=document.createElement('button');b.dataset.t=k;b.setAttribute('aria-pressed',S.theme===k);
   const c=document.createElement('canvas');c.width=186;c.height=282;todo.push([c,k]);b.append(c,THEMES[k].name);
-  b.onclick=()=>{const{name,...v}=THEMES[k];Object.assign(S,v,{theme:k,layout:LAYOUT_OF[k]});applySize(k);page=S.cover&&!isPoster(S.layout)?1:0;slot='';syncForm();changed();fontsReady().then(render)};return b}));
+  b.onclick=()=>{const{name,...v}=THEMES[k];Object.assign(S,v,{theme:k,layout:LAYOUT_OF[k]});applySize(k);page=pages()[0].key==='cover'?1:0;slot='';syncForm();changed();fontsReady().then(render)};return b}));
  (function step(){if(run!==thumbRun||!todo.length)return;for(const[c,k]of todo.splice(0,3))drawThumb(c,k);setTimeout(step)})()}
 const allFonts=()=>Promise.race([Promise.all(FONTS.flatMap(f=>[400,700].map(w=>document.fonts.load(`${w} 20px "${f}"`).catch(()=>{})))),new Promise(r=>setTimeout(r,4000))]);
 
@@ -981,11 +1036,11 @@ $('oFile').onclick=async()=>{try{await saveFile('desain-kalender-2027.json',new 
 $('oSend').onclick=e=>{const name=$('oName').value.trim(),wa=$('oWa').value.replace(/[^0-9]/g,''),addr=$('oAddr').value.trim(),ship=opt()==='cetak',toko=String(CFG.waNumber||'').replace(/[^0-9]/g,'').replace(/^0/,'62');
  const bad=!name?'Isi nama Anda.':!/^(0|62)8\d{7,12}$/.test(wa)?'Nomor WhatsApp belum benar (contoh 08123456789).':ship&&addr.length<15?'Isi alamat pengiriman lengkap.':toko.length<9?'Nomor WhatsApp toko belum diatur (file config.js).':'';
  $('oMsg').textContent=bad;if(bad){e.preventDefault();return}
- const [W,H]=dims(),lines=['Halo, saya mau pesan Kalender 2027.',`Pilihan: ${ship?'Kalender jadi, diantar':'File desain saya (unduh sendiri)'}`,`Nama: ${name}`,`WhatsApp: ${wa}`,...(ship?[`Alamat: ${addr}`,`Jumlah: ${Math.max(1,+$('oQty').value||1)}`]:[]),`Template: ${THEMES[S.theme]?.name||'-'}, ${S.layout}, ${W}x${H} mm`,'File desain saya lampirkan di chat ini.'];
+ const [W,H]=dims(),lines=['Halo, saya mau pesan Kalender 2027.',`Pilihan: ${ship?'Kalender jadi, diantar':'File desain saya (unduh sendiri)'}`,`Nama: ${name}`,`WhatsApp: ${wa}`,...(ship?[`Alamat: ${addr}`,`Jumlah: ${Math.max(1,+$('oQty').value||1)}`]:[]),`Template: ${THEMES[S.theme]?.name||'-'}, ${S.layout}, ${W}x${H} mm, ${pages().length} lembar${+S.nfoto?`, kolase ${S.nfoto} foto ${S.shape}`:''}`,'File desain saya lampirkan di chat ini.'];
  $('oSend').href=`https://wa.me/${toko}?text=${encodeURIComponent(lines.join('\n'))}`};
 syncForm();render();thumbs();
 (async()=>{try{const d=await idb('readonly');if(d){S={...structuredClone(DEF),...d};if(!FONTS.includes(S.fontHead))S.fontHead='Montserrat';if(!FONTS.includes(S.fontBody))S.fontBody='Poppins';S.bind=Math.max(10,+S.bind||12);syncForm()}}catch(e){}await fontsReady();
- const t=location.hash.match(/^#t-(\w+)$/)?.[1];if(t&&THEMES[t]){const{name,...v}=THEMES[t];Object.assign(S,v,{theme:t,layout:LAYOUT_OF[t]});applySize(t);page=S.cover&&!isPoster(S.layout)?1:0;history.replaceState(null,'',location.pathname);syncForm();changed()}
+ const t=location.hash.match(/^#t-(\w+)$/)?.[1];if(t&&THEMES[t]){const{name,...v}=THEMES[t];Object.assign(S,v,{theme:t,layout:LAYOUT_OF[t]});applySize(t);page=pages()[0].key==='cover'?1:0;history.replaceState(null,'',location.pathname);syncForm();changed()}
  render();thumbs();await allFonts();render();thumbs()})();
 document.fonts.ready.then(render);
 </script>
