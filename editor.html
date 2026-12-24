@@ -42,9 +42,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0}
 nav{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;flex-wrap:wrap}
 #stage{flex:1;min-width:0;overflow:auto;display:flex;padding:14px;min-height:0}
 #view{margin:auto;box-shadow:0 8px 30px #0004;background:#fff;cursor:pointer;display:block}
-#cats{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
-#cats button{flex:none;border-radius:99px;padding:4px 12px;font-size:13px}
-#cats button[aria-pressed=true]{background:var(--acc);color:#fff}
+#cats,.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+#cats button,.chips button{flex:none;border-radius:99px;padding:4px 12px;font-size:13px}
+#cats button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--acc);color:#fff}
 #themes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 #themes button{padding:4px;font-size:11px;line-height:1.2}
 #themes.wide{grid-template-columns:1fr 1fr}
@@ -84,7 +84,7 @@ label{font-size:13px}
 #themes{display:flex;overflow-x:auto;gap:10px;padding:4px}
 #themes button{flex:0 0 96px;font-size:12px}
 #themes.wide button{flex-basis:140px}
-#cats button{min-height:36px!important;font-size:14px}
+#cats button,.chips button{min-height:36px!important;font-size:14px}
 nav{padding:6px;flex-wrap:nowrap;padding-top:max(6px,env(safe-area-inset-top))}
 nav select{flex:1;max-width:260px}
 nav button{min-width:48px}
@@ -115,7 +115,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <aside>
 <h1><a href="index.html" style="color:inherit;text-decoration:none">← Studio Kalender 2027</a></h1>
 
-<details open><summary>Template siap pakai (klik untuk pakai)</summary><div id="cats"></div><div id="themes"></div></details>
+<details open><summary>Template siap pakai (klik untuk pakai)</summary><div id="lembar" class="chips" aria-label="Jumlah lembar"></div><div id="cats"></div><div id="themes"></div></details>
 
 <details open><summary>Momen spesial: ulang tahun dll.</summary>
 <small>Ketuk tanggal di pratinjau, atau tombol di bawah. Foto orangnya tampil di kotak tanggal itu.</small>
@@ -132,7 +132,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 
 <details open><summary>1. Template &amp; ukuran</summary>
 <label>Jumlah lembar (12 bulan)</label>
-<select data-k="sheets"><option value="auto">Sesuai template</option><option value="1">1 lembar (12 bulan sekaligus)</option><option value="3">3 lembar (4 bulan per lembar)</option><option value="6">6 lembar (2 bulan per lembar)</option><option value="13">13 lembar (sampul + 12 bulan)</option></select>
+<select data-k="sheets"><option value="auto">Sesuai template</option><option value="1">1 lembar (12 bulan)</option><option value="3">3 lembar (4 bulan per lembar)</option><option value="4">4 lembar (3 bulan per lembar)</option><option value="6">6 lembar (2 bulan per lembar)</option><option value="7">7 lembar (sampul + 6)</option><option value="12">12 lembar (1 bulan per lembar)</option><option value="13">13 lembar (sampul + 12)</option></select>
 <label>Tata letak</label>
 <select data-k="layout">
 <option value="klasik">Klasik: foto + 1 bulan (12 lembar)</option>
@@ -526,12 +526,15 @@ const pasaran=(y,m,d)=>PASARAN[(((Date.UTC(y,m,d)-Date.UTC(1945,7,17))/864e5)%5+
 function dims(){if(S.size==='custom')return[Math.min(700,Math.max(80,+S.cw||300)),Math.min(1000,Math.max(80,+S.ch||450))];return S.size.split('x').map(Number)}
 const isPoster=l=>l==='poster'||/^p[A-Z]/.test(l);
 /* mode grid rapi: dipakai bila jumlah lembar diubah dari bawaan template, atau kolase diaktifkan */
-function useGrid(){const l=S.layout,sh=S.sheets;return !!kol()||sh==='3'||sh==='6'||(sh==='1'&&!isPoster(l))||(sh==='13'&&(isPoster(l)||l==='dua'||l==='tiga'))}
-function slotCount(pg){if(!pg)return 1;if(useGrid())return kol()?.cells.length||1;if(pg.key==='cover')return 1;return S.layout==='pKolase'?5:['kolase','film'].includes(S.layout)?3:1}
+function useGrid(){const sh=S.sheets;return !!kol()||['3','4','6','7'].includes(sh)||(sh==='1'&&!isPoster(S.layout))}
+/* template poster / 2-3 bulan yang dipakai per bulan memakai tata letak bulanan yang sepadan */
+const MONTHLY={poster:'klasik',pSamping:'diagonal',pTengah:'bingkai',pBawah:'terbalik',pLatar:'penuh',pKolase:'kolase',pBulat:'lingkaran',pPlanner:'agenda',dua:'klasik',tiga:'klasik'};
+const effLayout=()=>(S.sheets==='12'||S.sheets==='13')&&MONTHLY[S.layout]||S.layout;
+function slotCount(pg){if(!pg)return 1;if(useGrid())return kol()?.cells.length||(['polaroid','mozaik','film'].includes(styleOf())?3:1);if(pg.key==='cover')return 1;const l=effLayout();return l==='pKolase'?5:['kolase','film'].includes(l)?3:1}
 const slotsOf=pg=>[...Array(slotCount(pg)).keys()].map(i=>i?'#'+(i+1):'');
 function pages(){const l=S.layout,p=[];
  if(S.sheets!=='auto'){const c=+S.sheets;if(c===1)return[{key:'poster',name:'1 lembar setahun',months:[...Array(12).keys()]}];
-  const n=c===13?1:12/c;if(c===13)p.push({key:'cover',name:'Sampul',months:[]});
+  const cover=c===7||c===13,n=12/(cover?c-1:c);if(cover)p.push({key:'cover',name:'Sampul',months:[]});
   for(let i=0;i<12;i+=n)p.push({key:'m'+i,name:n>1?BULAN[i]+' – '+BULAN[i+n-1]:BULAN[i],months:[...Array(n).keys()].map(j=>i+j)});return p}
  if(S.cover&&!isPoster(l))p.push({key:'cover',name:'Sampul',months:[]});
  if(isPoster(l))return[{key:'poster',name:'Poster setahun',months:[...Array(12).keys()]}];
@@ -883,23 +886,106 @@ function kolaseButtons(){const box=(k)=>{if(!k)return'<svg viewBox="0 0 44 44"><
 function photoArea(){const[W,H]=dims(),b=+S.bleed,safe=Math.max(3,+S.safe),bd=Math.max(10,+S.bind),A={x:safe,y:safe+bd,w:W-2*safe,h:H-2*safe-bd},f=Math.min(.65,Math.max(.2,+S.areaH||.45));
  if(W>H){const w=A.w*f;return S.full?{x:-b,y:-b,w:A.x+w+b,h:H+2*b}:{x:A.x,y:A.y,w,h:A.h}}
  const hh=A.h*f;return S.full?{x:-b,y:-b,w:W+2*b,h:A.y+hh+b}:{x:A.x,y:A.y,w:A.w,h:hh}}
-function gridLayout(P,pg,ph,opt){const[W,H]=dims(),safe=Math.max(3,+S.safe),bd=Math.max(10,+S.bind),A={x:safe,y:safe+bd,w:W-2*safe,h:H-2*safe-bd},u=Math.min(W,H),land=W>H,n=pg.months.length,head={f:S.fontHead,w:800},gap=u*.02;
- let box;if(isCustom())box=photoArea();else{ const k=kol()||KOLASE.h1,max=(land?{1:.5,2:.45,4:.4,12:.34}:{1:.5,2:.45,4:.4,12:.32})[n]||.4;
- if(land){const w=Math.max(A.w*.3,Math.min(A.w*max,A.h*k.w/k.h));box={x:A.x,y:A.y,w,h:A.h}}else{const hh=Math.max(A.h*.22,Math.min(A.h*max,A.w*k.h/k.w));box={x:A.x,y:A.y,w:A.w,h:hh}}
-}
- collage(P,pg,ph,box,opt);
- const C=land?{x:box.x+box.w+gap,y:A.y,w:A.x+A.w-box.x-box.w-gap,h:A.h}:{x:A.x,y:box.y+box.h+gap,w:A.w,h:A.y+A.h-box.y-box.h-gap};
- if(n===1){const m=pg.months[0];if(S.size==='210x150')deskBlock(P,m,C,{hit:opt.hit});else monthBlock(P,m,C,ph,{hit:opt.hit});return}
- const bh=Math.min(u*.075,C.h*.1),th=Math.min(C.h*.075,C.w*.09),first=pg.months[0],last=pg.months[n-1];
- P.text(n===12?`KALENDER ${YEAR}`:`${BULAN[first]} – ${BULAN[last]} ${YEAR}`,C.x,C.y+th*.8,th*.75,{...head,c:S.accent,max:C.w});
- const area={x:C.x,y:C.y+th*1.15,w:C.w,h:C.h-th*1.15-bh-gap*.5};
- let cols=1,score=0;for(const c of[1,2,3,4,6]){if(c>n||n%c)continue;const v=Math.min(area.w/c,area.h/(n/c)*1.15);if(v>score){score=v;cols=c}}
- const rows=n/cols,cw=area.w/cols,ch=area.h/rows,gx=Math.min(cw,ch)*.04;
- pg.months.forEach((mm,i)=>{const x=area.x+(i%cols)*cw+gx,y=area.y+Math.floor(i/cols)*ch,w=cw-2*gx,t=Math.min(ch*.1,w*.085),lg=S.legend?ch*(n===12?.18:.17):0;
-  P.text(BULAN[mm],x,y+t,t,{...head,c:S.accent});grid(P,mm,x,y+t*1.3,w,ch-t*1.3-lg-ch*.03,{tiny:n===12,hit:opt.hit});if(lg)legend(P,mm,x,y+ch-lg-ch*.02,w,lg)});
- brand(P,C.x,C.y+C.h-bh,C.w,bh)}
+/* ---------- susunan banyak bulan: tiap gaya template punya bentuk foto dan kartu bulannya sendiri ---------- */
+const STYLE={klasik:'klasik',poster:'klasik',dua:'klasik',tiga:'klasik',terbalik:'bawah',pBawah:'bawah',penuh:'penuh',pLatar:'penuh',mPenuh:'penuh',lengkung:'lengkung',
+ lingkaran:'oval',pBulat:'oval',mBulat:'oval',hati:'hati',diagonal:'diagonal',polaroid:'polaroid',mPolaroid:'polaroid',keluarga:'mozaik',kolase:'mozaik',pKolase:'mozaik',film:'film',
+ pSamping:'samping',mBaris:'samping',mFoto:'samping',bingkai:'bingkai',pTengah:'bingkai',majalah:'majalah',pita:'pita',angka:'blok',mBlok:'blok',agenda:'kartu',pPlanner:'kartu'};
+const styleOf=()=>STYLE[S.layout]||'kartu';
+const lum=c=>{const n=parseInt(c.slice(1,7),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+const onColor=c=>lum(c)>.62?'#1c2330':'#ffffff';
+function gridLayout(P,pg,ph,opt){
+ const[W,H]=dims(),b=P.b,s=P.s,ctx=P.ctx,X=v=>(v+b)*s,safe=Math.max(3,+S.safe),bd=Math.max(10,+S.bind),A={x:safe,y:safe+bd,w:W-2*safe,h:H-2*safe-bd};
+ const u=Math.min(W,H),land=W>H,n=pg.months.length,head={f:S.fontHead,w:800},gap=u*.018,st=kol()&&isCustom()?'klasik':styleOf(),dark=lum(S.paper)<.45;
+ const title=n===12?`KALENDER ${YEAR}`:n===1?`${BULAN[pg.months[0]]} ${YEAR}`:`${BULAN[pg.months[0]]} – ${BULAN[pg.months[n-1]]} ${YEAR}`;
+ const src=i=>i?S.photos[pg.key+'#'+(i+1)]:ph,base=pg.months[0]??0;
+ /* satu foto di dalam bentuk apa pun */
+ const pic=(i,x,y,w,h,path)=>{ctx.save();if(path){ctx.beginPath();path();ctx.clip()}P.photo(src(i),x,y,w,h,base+i*5,!!path);ctx.restore();if(opt.hit)hits[hits.length-1].slot=i?'#'+(i+1):''};
+ const poly=pts=>()=>{pts.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](X(x),X(y)));ctx.closePath()};
+ const rr=(x,y,w,h,r)=>()=>ctx.roundRect(X(x),X(y),w*s,h*s,r*s);
+ const stroke=(path,c,lw)=>{ctx.strokeStyle=c;ctx.lineWidth=lw*s;ctx.beginPath();path();ctx.stroke()};
+ const inside=(box,draw_)=>{if(kol())collage(P,pg,ph,box,opt);else draw_(box)};
+ const fr=(land?{1:.48,2:.42,3:.38,4:.38,12:.33}:{1:.46,2:.40,3:.37,4:.35,12:.27})[n]||.37;
+ const titleSize=Math.min(u*.062,A.h*.05);
+ let C,showTitle=true,center=false,cardBg=dark?'#ffffff14':'#ffffff',head_='pill',edge=0,brandH=Math.min(u*.072,A.h*.085),brandY=null,plate=false;
 
-function draw(ctx,pg,s,b,opt={}){
+ if(isCustom()){const box=photoArea();collage(P,pg,ph,box,opt);
+  C=land?{x:box.x+box.w+gap,y:A.y,w:A.x+A.w-box.x-box.w-gap,h:A.h}:{x:A.x,y:box.y+box.h+gap,w:A.w,h:A.y+A.h-box.y-box.h-gap}}
+ else if(st==='samping'){const w=A.w*(land?fr:.34),box={x:-b,y:-b,w:A.x+w+b,h:H+2*b};
+  inside(kol()?{x:A.x,y:A.y,w,h:A.h}:box,q=>pic(0,q.x,q.y,q.w,q.h));
+  P.rect(A.x+w,-b,u*.01,H+2*b,S.accent);C={x:A.x+w+gap+u*.012,y:A.y,w:A.w-w-gap-u*.012,h:A.h}}
+ else if(land&&st!=='penuh'){const w=A.w*fr,right=st==='bawah',x=right?A.x+A.w-w:A.x,box={x,y:A.y,w,h:A.h};shaped(box,true);
+  C={x:right?A.x:A.x+w+gap,y:A.y,w:A.w-w-gap,h:A.h}}
+ else if(st==='bawah'){const hh=A.h*fr,y=H-hh-safe;inside({x:A.x,y,w:A.w,h:hh},()=>pic(0,-b,y,W+2*b,H-y+b));
+  P.rect(-b,y-u*.012,W+2*b,u*.012,S.accent);C={x:A.x,y:A.y,w:A.w,h:y-A.y-gap-u*.012}}
+ else if(st==='penuh'){inside({x:A.x,y:A.y,w:A.w,h:A.h*fr},()=>pic(0,-b,-b,W+2*b,H+2*b));
+  const top=land?A.y:A.y+A.h*(kol()?fr+.015:fr*.82),left=land?A.x+A.w*fr:A.x;C={x:left,y:top,w:A.x+A.w-left,h:A.y+A.h-top};
+  cardBg=S.paper.slice(0,7)+'e8';plate=true}
+ else{const hh=A.h*fr,box={x:A.x,y:A.y,w:A.w,h:hh};shaped(box,false);
+  const end=box.y+box.h+gap;C={x:A.x,y:end,w:A.w,h:A.y+A.h-end}}
+
+ /* bentuk foto untuk tiap gaya; box = area foto */
+ function shaped(box,side){const{x,y,w,h}=box,cx=x+w/2,bx=side?x:-b,by=side?y:-b,bw=side?w:W+2*b,bh=side?h:y+h+b;
+  if(kol()){inside(box);if(st==='lengkung'||st==='bingkai'||st==='oval'||st==='hati'){center=true;head_='garis'}if(st==='majalah')head_='garis';return}
+  if(st==='lengkung'){const aw=Math.min(w,side?w:h*1.55),ax=cx-aw/2,ry=Math.min(aw/2,h*.55);
+   const arch=(d)=>()=>{ctx.moveTo(X(ax-d),X(y+h));ctx.lineTo(X(ax-d),X(y+ry));ctx.ellipse(X(cx),X(y+ry),(aw/2+d)*s,(ry+d)*s,0,Math.PI,2*Math.PI);ctx.lineTo(X(ax+aw+d),X(y+h));ctx.closePath()};
+   pic(0,ax,y,aw,h,arch(0));stroke(arch(u*.012),S.accent,u*.004);center=true;head_='garis'}
+  else if(st==='oval'){const rx=Math.min(w/2,h*.8)-u*.012,ry=h/2-u*.012,cy=y+h/2,ov=d=>()=>ctx.ellipse(X(cx),X(cy),(rx+d)*s,(ry+d)*s,0,0,2*Math.PI);
+   if(!side&&cx-rx-x>h*.34){const r=Math.min(h*.19,(cx-rx-x)*.4);for(const[px,py]of[[x+(cx-rx-x)/2,y+h*.3],[x+w-(cx-rx-x)/2,y+h*.7]]){ctx.globalAlpha=.3;ctx.fillStyle=S.accent;ctx.beginPath();ctx.arc(X(px),X(py),r*s,0,7);ctx.fill();ctx.globalAlpha=1;stroke(()=>ctx.arc(X(px),X(py),r*1.3*s,0,7),S.accent,u*.003)}}
+   pic(0,cx-rx,cy-ry,2*rx,2*ry,ov(0));stroke(ov(u*.008),S.accent,u*.006);center=true}
+  else if(st==='hati'){const hw=Math.min(w,h*1.35),hx=cx-hw/2;
+   const heart=(x0,y0,a,c)=>()=>{const Y=v=>X(y0+c*v),Xx=v=>X(x0+a*v);ctx.moveTo(Xx(.5),Y(1));ctx.bezierCurveTo(Xx(.1),Y(.74),Xx(0),Y(.52),Xx(0),Y(.3));ctx.bezierCurveTo(Xx(0),Y(-.07),Xx(.38),Y(-.08),Xx(.5),Y(.2));ctx.bezierCurveTo(Xx(.62),Y(-.08),Xx(1),Y(-.07),Xx(1),Y(.3));ctx.bezierCurveTo(Xx(1),Y(.52),Xx(.9),Y(.74),Xx(.5),Y(1));ctx.closePath()};
+   if(!side&&hx-x>u*.08)for(const[px,py,k,al]of[[.3,.2,.11,.55],[.62,.55,.07,.35],[.2,.72,.05,.7]])for(const m of[0,1]){const sz=u*k,xx=m?x+w-(hx-x)*px-sz:x+(hx-x)*px;ctx.globalAlpha=al;ctx.fillStyle=S.accent;ctx.beginPath();heart(xx,y+h*py,sz,sz*.9)();ctx.fill();ctx.globalAlpha=1}
+   pic(0,hx,y,hw,h,heart(hx,y,hw,h));stroke(heart(hx,y,hw,h),S.accent,u*.008);center=true}
+  else if(st==='diagonal'){const cut=bh*.18,y1=by+bh;pic(0,bx,by,bw,bh,poly([[bx,by],[bx+bw,by],[bx+bw,y1-cut],[bx,y1]]));
+   ctx.fillStyle=S.accent;ctx.beginPath();poly([[bx,y1],[bx+bw,y1-cut],[bx+bw,y1-cut+u*.022],[bx,y1+u*.022]])();ctx.fill();box.h+=u*.012}
+  else if(st==='polaroid'){const tall=h>w,cw=tall?Math.min(w*.8,h/3.6):Math.min(w/3.05,h*.82),ch=Math.min((tall?h/3:h)*.93,cw*1.22);
+   [[-1,-.09,.02],[1,.09,.02],[0,-.02,-.03]].forEach(([k,rot,dy],j)=>{const px=tall?cx+k*w*.06:cx+k*cw*.98,py=tall?y+h/2+k*h/3.05:y+h/2+h*dy,i=[1,2,0][j],m=cw*.06;ctx.save();ctx.translate(X(px),X(py));ctx.rotate(rot);ctx.translate(-X(px),-X(py));
+    P.rect(px-cw/2+m*.4,py-ch/2+m*.6,cw,ch,'#00000030');P.rect(px-cw/2,py-ch/2,cw,ch,'#ffffff');const keep=P.hit;P.hit=false;P.photo(src(i),px-cw/2+m,py-ch/2+m,cw-2*m,ch-m*4.2,base+i*5,true);P.hit=keep;
+    const cap=src(i)?.cap||[S.company,'Kenangan','Bersama'][i];P.text(cap,px,py+ch/2-m*1.1,m*1.7,{f:S.fontHead,a:'center',c:'#333333',max:cw-2*m});ctx.restore();
+    if(opt.hit)hits.push({x:px-cw/2,y:py-ch/2,w:cw,h:ch,photo:true,slot:i?'#'+(i+1):''})});center=true}
+  else if(st==='mozaik'){const g=u*.008,lw=bw*.64;pic(0,bx,by,lw-g/2,bh);pic(1,bx+lw+g/2,by,bw-lw-g/2,(bh-g)/2);pic(2,bx+lw+g/2,by+(bh+g)/2,bw-lw-g/2,(bh-g)/2);P.rect(bx,by+bh,bw,u*.01,S.accent);box.h+=u*.006}
+  else if(st==='film'){const sy=y,sh=h;P.rect(bx,sy,bw,sh,'#15171c');const hole=sh*.045,m=sh*.14;for(let px=bx+hole;px<bx+bw-hole;px+=hole*2){P.round(px,sy+m*.3,hole,hole*1.3,hole*.25,'#f4f4f4');P.round(px,sy+sh-m*.3-hole*1.3,hole,hole*1.3,hole*.25,'#f4f4f4')}
+   const g=u*.012,fw=(w-2*g)/3;for(let i=0;i<3;i++)pic(i,x+i*(fw+g),sy+m,fw,sh-2*m,rr(x+i*(fw+g),sy+m,fw,sh-2*m,u*.008))}
+  else if(st==='bingkai'){const m=u*.016;stroke(rr(x,y,w,h,0),S.accent,u*.008);stroke(rr(x+m*.55,y+m*.55,w-m*1.1,h-m*1.1,0),S.accent,u*.0022);pic(0,x+m,y+m,w-2*m,h-2*m);
+   for(const[px,py]of[[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){ctx.fillStyle=S.accent;ctx.beginPath();poly([[px,py-m],[px+m,py],[px,py+m],[px-m,py]])();ctx.fill()}box.h+=m;center=true;head_='garis'}
+  else if(st==='majalah'){pic(0,bx,by,bw,bh);const g=ctx.createLinearGradient(0,X(by+bh*.5),0,X(by+bh));g.addColorStop(0,'#00000000');g.addColorStop(1,'#000000c0');ctx.fillStyle=g;ctx.fillRect(X(bx),X(by+bh*.5),bw*s,bh*.5*s);
+   const t=Math.min(h*.2,w*.13);P.text(n===12?String(YEAR):title.replace(` ${YEAR}`,''),x+u*.01,by+bh-t*.62,t,{...head,c:'#ffffff',max:w-u*.02});P.text(n===12?S.company:`${YEAR} · ${S.company}`,x+u*.01,by+bh-t*.2,t*.3,{w:600,c:'#ffffff',max:w});showTitle=false;head_='garis'}
+  else if(st==='pita'){pic(0,bx,by,bw,bh);const rh=Math.min(h*.18,u*.085),ry=by+bh-rh*.75;ctx.fillStyle=S.accent;ctx.beginPath();poly([[bx,ry],[bx+bw,ry-rh*.25],[bx+bw,ry+rh*.75],[bx,ry+rh]])();ctx.fill();
+   P.text(title,side?x+w/2:W/2,ry+rh*.62,rh*.48,{...head,a:'center',c:onColor(S.accent),max:w-u*.04});box.h+=rh*.3;showTitle=false}
+  else if(st==='blok'){const lw=w*(side?.0:.33);if(lw){P.rect(-b,by,x+lw+b,bh,S.accent);const c=onColor(S.accent),tw=lw-u*.03;P.text(String(YEAR),x,y+h*.45,h*.28,{...head,c,max:tw});P.text(n===12?'KALENDER':title.replace(` ${YEAR}`,''),x,y+h*.62,h*.085,{w:600,c,max:tw});P.text(S.company,x,y+h*.8,h*.075,{...head,c,max:tw});showTitle=false}
+   pic(0,x+lw,by,(side?w:W+b-x-lw),side?h:bh);head_='pita'}
+  else if(st==='kartu'){P.round(x+u*.008,y+u*.01,w,h,u*.035,'#00000022');pic(0,x,y,w,h,rr(x,y,w,h,u*.035));head_='pita';edge=1}
+  else{pic(0,bx,by,bw,bh);P.rect(bx,by+bh,bw,u*.012,S.accent);box.h+=u*.008}}
+
+ /* judul */
+ if(showTitle){const th=titleSize*1.45;if(plate)P.round(C.x,C.y,C.w,th,th*.3,cardBg);
+  const tx=center||plate?C.x+C.w/2:C.x,a=center||plate?'center':'left';
+  P.text(title,tx,C.y+th*.7,titleSize,{...head,c:S.accent,a,max:C.w*.94});
+  if(center){P.rect(tx-u*.05,C.y+th*1.02,u*.1,u*.0035,S.accent)}
+  C={x:C.x,y:C.y+th+gap*.35,w:C.w,h:C.h-th-gap*.35}}
+
+ /* merek di bawah */
+ const by=C.y+C.h-brandH;if(plate)P.round(C.x,by,C.w,brandH,brandH*.2,cardBg);
+ brand(P,C.x+(plate?u*.015:0),by,C.w-(plate?u*.03:0),brandH);
+ const area={x:C.x,y:C.y,w:C.w,h:C.h-brandH-gap*.6};
+ if(n===1){const m=pg.months[0];if(plate)P.round(area.x,area.y,area.w,area.h,u*.02,cardBg);const q={x:area.x+gap*.6,y:area.y+gap*.4,w:area.w-gap*1.2,h:area.h-gap*.8};
+  grid(P,m,q.x,q.y,q.w,q.h*(S.legend?.84:1),{hit:opt.hit});if(S.legend)legend(P,m,q.x,q.y+q.h*.86,q.w,q.h*.14);return}
+
+ /* kartu bulan */
+ let cols=1,score=0;for(const c of[1,2,3,4,6]){if(c>n||n%c)continue;const v=Math.min(area.w/c,area.h/(n/c)*1.2);if(v>score){score=v;cols=c}}
+ const rows=n/cols,cw=area.w/cols,ch=area.h/rows,g=Math.min(cw,ch)*.028,R=Math.min(cw,ch)*.05;
+ pg.months.forEach((mm,i)=>{const x=area.x+(i%cols)*cw+g,y=area.y+Math.floor(i/cols)*ch+g,w=cw-2*g,h=ch-2*g,pad=Math.min(w,h)*.035,t=Math.min(h*.085,w*.075),on=onColor(S.accent);
+  if(!dark&&!plate)P.round(x+pad*.25,y+pad*.35,w,h,R,'#00000014');
+  P.round(x,y,w,h,R,cardBg);if(edge)stroke(rr(x,y,w,h,R),S.accent,u*.0025);
+  const hh=t*1.75;
+  if(head_==='pill'){P.round(x+pad,y+pad,w-2*pad,hh,hh/2,S.accent);P.text(BULAN[mm],x+w/2,y+pad+hh*.71,t,{...head,a:'center',c:on})}
+  else if(head_==='pita'){ctx.fillStyle=S.accent;ctx.beginPath();ctx.roundRect(X(x),X(y),w*s,(hh+pad)*s,R*s);ctx.fill();P.rect(x,y+hh+pad-R,w,R,S.accent);P.text(BULAN[mm],x+pad*1.6,y+pad*.5+hh*.71,t,{...head,c:on});P.text(String(YEAR),x+w-pad*1.6,y+pad*.5+hh*.68,t*.62,{w:600,a:'right',c:on})}
+  else{P.text(BULAN[mm],x+w/2,y+pad+hh*.66,t*1.08,{...head,a:'center',c:S.accent});P.rect(x+w*.3,y+pad+hh*.88,w*.4,Math.max(.25,u*.0022),S.accent)}
+  const top=y+pad+hh+pad*.6,lg=S.legend?h*(n===12?.17:.15):0;
+  grid(P,mm,x+pad,top,w-2*pad,y+h-top-lg-pad,{tiny:n===12,hit:opt.hit});if(lg)legend(P,mm,x+pad,y+h-lg-pad*.5,w-2*pad,lg)})}
+
+function draw(ctx,pg,s,b,opt={}){const real=S.layout;if(pg.months.length<2&&!useGrid())S.layout=effLayout();try{paint(ctx,pg,s,b,opt)}finally{S.layout=real}}
+function paint(ctx,pg,s,b,opt){
  manyMonths=pg.months.length>1;
  const [W,H]=dims(),P=painter(ctx,s,b);P.b=b;P.H=H;P.hit=opt.hit;
  const land=W>H,u=Math.min(W,H),safe=Math.max(3,+S.safe),bind=Math.max(10,+S.bind),A={x:safe,y:safe+bind,w:W-2*safe,h:H-2*safe-bind};
@@ -1033,7 +1119,7 @@ $('save').onclick=()=>run(()=>saveFile('proyek-kalender-2027.json',new Blob([JSO
 
 /* ---------- kontrol ---------- */
 for(const k of['fontHead','fontBody'])document.querySelector(`[data-k=${k}]`).replaceChildren(...FONTS.map(f=>new Option(f,f)));
-document.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('input',()=>{S[e.dataset.k]=e.type==='checkbox'?e.checked:(e.type==='number'||e.type==='range')?+e.value:e.value;changed();if(/font/.test(e.dataset.k))fontsReady().then(render)}));
+document.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('input',()=>{S[e.dataset.k]=e.type==='checkbox'?e.checked:(e.type==='number'||e.type==='range')?+e.value:e.value;changed();if(e.dataset.k==='sheets')setSheets(e.value);if(/font/.test(e.dataset.k))fontsReady().then(render)}));
 $('hol').oninput=e=>{S.hol=e.target.value;changed()};
 $('resetHol').onclick=()=>{S.hol=RESMI;syncForm();changed()};
 const read=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
@@ -1123,9 +1209,11 @@ function applySize(k){const desk=/^d_/.test(k),sheet=/^s_/.test(k);if(desk){S.si
 /* galeri template */
 let thumbRun=0;
 const themeKeys=()=>CATS[cat]||Object.keys(THEMES);
-function drawThumb(c,k){const{name,...t}=THEMES[k],keep=S,size=sizeOf(k),[tw,th_]=size.split('x').map(Number);c.height=Math.round(c.width*th_/tw);S={...keep,...t,layout:LAYOUT_OF[k],sheets:'auto',kolase:'',sample:true,photos:{},logo:null,moments:[],size,safe:tw>th_?6:10,bind:10,bleed:0,pasaran:false,mini:false,legend:false,hero:false};
+function drawThumb(c,k){const{name,...t}=THEMES[k],keep=S,size=sizeOf(k),[tw,th_]=size.split('x').map(Number);c.height=Math.round(c.width*th_/tw);S={...keep,...t,layout:LAYOUT_OF[k],sheets:keep.sheets,kolase:'',sample:true,photos:{},logo:null,moments:[],size,safe:tw>th_?6:10,bind:10,bleed:0,pasaran:false,mini:false,legend:false,hero:false};
  try{const list=pages();const q=list.find(p=>p.key!=='cover')||list[0];draw(c.getContext('2d'),{...q,months:q.months.length>1?q.months:[Object.keys(THEMES).indexOf(k)%12]},c.width/tw,0)}finally{S=keep}}
+function setSheets(v){S.sheets=v;page=pages()[0].key==='cover'?1:0;slot='';syncForm();changed();thumbs()}
 function thumbs(){const run=++thumbRun,todo=[];
+ $('lembar').replaceChildren(...['auto','1','3','4','6','7','12','13'].map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v==='auto'?'Bawaan':v+' lembar';b.setAttribute('aria-pressed',S.sheets===v);b.onclick=()=>setSheets(v);return b}));
  $('cats').replaceChildren(...Object.keys(CATS).map(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===cat);b.onclick=()=>{cat=n;thumbs()};return b}));
  $('themes').classList.toggle('wide',cat==='Meja');
  $('themes').replaceChildren(...themeKeys().map(k=>{const b=document.createElement('button');b.dataset.t=k;b.setAttribute('aria-pressed',S.theme===k);
