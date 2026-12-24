@@ -270,7 +270,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <details><summary>Simpan / buka proyek</summary>
 <small>Perubahan tersimpan otomatis di browser ini. Untuk cadangan atau pindah perangkat, simpan file proyek.</small>
 <button id="save" style="width:100%;margin-top:8px">Simpan file proyek</button>
-<label>Buka file proyek</label><input type="file" id="load" accept=".json">
+<label>Buka file proyek</label><input type="file" id="load">
 <button id="reset" style="width:100%;margin-top:8px">Mulai dari awal</button>
 </details>
 </aside>
@@ -306,8 +306,9 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <small>Harga dan ongkos kirim akan dikonfirmasi lewat WhatsApp sebelum Anda membayar.</small>
 <div id="oMsg" role="alert" style="margin-top:8px;font-weight:600"></div>
 <button class="pri" id="oFile">1. Simpan file desain saya</button>
+<button type="button" id="oView" style="width:100%;margin-top:8px">🖼️ Simpan gambar pratinjau (bisa dibuka di HP)</button>
 <a id="oSend" class="pri" target="_blank" rel="noopener">2. Kirim pesanan ke WhatsApp</a>
-<small>Lampirkan file desain (.json) dari langkah 1 di chat WhatsApp.</small>
+<small>Lampirkan file desain (.kalender) dari langkah 1 di chat WhatsApp. File ini untuk kami proses, tidak perlu dibuka.</small>
 <button id="oNo" style="width:100%;margin-top:8px">Tutup</button>
 </dialog>
 <script src="config.js"></script>
@@ -1115,7 +1116,7 @@ async function zip(files){const parts=[],dir=[];let at=0;const head=(sig,len)=>{
 $('pack').onclick=()=>run(async()=>{const list=pages(),files=[[slug()+`-${S.color}.pdf`,await makePDF(list)]];
  for(const[i,pg]of list.entries())files.push([`ai/${String(i+1).padStart(2,'0')}-${pg.key}.ai`,await makePDF([pg])]);
  await saveFile(slug()+'-paket.zip',await zip(files))});
-$('save').onclick=()=>run(()=>saveFile('proyek-kalender-2027.json',new Blob([JSON.stringify(S)],{type:'application/json'})));
+$('save').onclick=()=>run(()=>saveFile('proyek-kalender-2027.kalender',new Blob([JSON.stringify(S)],{type:'application/octet-stream'})));
 
 /* ---------- kontrol ---------- */
 for(const k of['fontHead','fontBody'])document.querySelector(`[data-k=${k}]`).replaceChildren(...FONTS.map(f=>new Option(f,f)));
@@ -1230,7 +1231,18 @@ const opt=()=>document.querySelector('[name=opt]:checked').value;
 document.querySelectorAll('[name=opt]').forEach(r=>r.onchange=()=>{$('oShip').style.display=opt()==='cetak'?'':'none'});
 $('order').onclick=()=>{$('oMsg').textContent='';$('oShip').style.display=opt()==='cetak'?'':'none';$('odlg').showModal()};
 $('oNo').onclick=()=>$('odlg').close();
-$('oFile').onclick=async()=>{try{await saveFile('desain-kalender-2027.json',new Blob([JSON.stringify(S)],{type:'application/json'}));$('oMsg').textContent='File desain tersimpan di folder Unduhan.'}catch(e){$('oMsg').textContent='File belum tersimpan.'}};
+/* satu gambar JPG berisi semua lembar: resolusi layar dan bertanda air, bukan untuk dicetak */
+async function previewImage(){await fontsReady();const list=pages(),[W,H]=dims(),n=list.length,cols=n===1?1:n<=4?2:n<=9?3:4,tw=n===1?900:Math.round(1600/cols),th=Math.round(tw*H/W),gap=16;
+ const paint_=()=>list.map(pg=>{const c=document.createElement('canvas');c.width=tw;c.height=th;draw(c.getContext('2d'),pg,tw/W,0);return c});
+ paint_();await Promise.all([...imgs.values()].map(i=>i.decode().catch(()=>{})));
+ const cards=paint_(),out=document.createElement('canvas'),rows=Math.ceil(n/cols);out.width=cols*tw+(cols+1)*gap;out.height=rows*th+(rows+1)*gap;
+ const g=out.getContext('2d');g.fillStyle='#d9dce1';g.fillRect(0,0,out.width,out.height);
+ cards.forEach((c,i)=>{const x=gap+(i%cols)*(tw+gap),y=gap+Math.floor(i/cols)*(th+gap);g.drawImage(c,x,y);g.save();g.beginPath();g.rect(x,y,tw,th);g.clip();g.translate(x+tw/2,y+th/2);g.rotate(-Math.PI/6);
+  g.font=`800 ${tw*.11}px sans-serif`;g.textAlign='center';g.fillStyle='#ffffff99';g.strokeStyle='#00000055';g.lineWidth=2;for(const k of[-1,0,1]){g.strokeText('PRATINJAU',0,k*th*.3);g.fillText('PRATINJAU',0,k*th*.3)}g.restore()});
+ return new Promise(r=>out.toBlob(r,'image/jpeg',.85))}
+$('oView').onclick=async()=>{const b=$('oView');b.disabled=true;$('oMsg').textContent='Menyiapkan gambar…';
+ try{await saveFile('pratinjau-kalender-2027.jpg',await previewImage());$('oMsg').textContent='Gambar pratinjau tersimpan di folder Unduhan atau Galeri.'}catch(e){$('oMsg').textContent='Gambar belum tersimpan, coba lagi.'}b.disabled=false};
+$('oFile').onclick=async()=>{try{await saveFile('desain-kalender-2027.kalender',new Blob([JSON.stringify(S)],{type:'application/octet-stream'}));$('oMsg').textContent='File desain tersimpan di folder Unduhan.'}catch(e){$('oMsg').textContent='File belum tersimpan.'}};
 $('oSend').onclick=e=>{const name=$('oName').value.trim(),wa=$('oWa').value.replace(/[^0-9]/g,''),addr=$('oAddr').value.trim(),ship=opt()==='cetak',toko=String(CFG.waNumber||'').replace(/[^0-9]/g,'').replace(/^0/,'62');
  const bad=!name?'Isi nama Anda.':!/^(0|62)8\d{7,12}$/.test(wa)?'Nomor WhatsApp belum benar (contoh 08123456789).':ship&&addr.length<15?'Isi alamat pengiriman lengkap.':toko.length<9?'Nomor WhatsApp toko belum diatur (file config.js).':'';
  $('oMsg').textContent=bad;if(bad){e.preventDefault();return}
