@@ -110,6 +110,9 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 #board i{position:absolute;right:-12px;bottom:-12px;width:28px;height:28px;border-radius:50%;background:#e8457c;border:3px solid #fff;cursor:nwse-resize;touch-action:none}
 #dlBtn{position:absolute;left:12px;bottom:12px;background:#e8457c;border-color:#e8457c;color:#fff;font-weight:700;border-radius:99px;padding:8px 16px;box-shadow:0 3px 12px #0004}
 #udlg .pri{width:100%}
+#elems{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px;margin-top:4px}
+#elems button{padding:3px;line-height:0}#elems canvas{width:100%;height:auto}
+#itemList{flex-wrap:wrap;margin-top:8px}#itemList button{border-radius:99px;padding:4px 12px;max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -212,6 +215,21 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <div class="row" style="margin-top:8px"><button id="delPhoto">Hapus foto</button><button id="allPhoto">Pakai di semua</button></div>
 <label>Isi banyak sekaligus (urut lembar, lalu bingkai)</label><input type="file" id="bulk" accept="image/*" multiple>
 <small id="dpiInfo"></small>
+</details>
+
+<details open><summary>Teks &amp; elemen di atas foto</summary>
+<button type="button" class="pri" id="addText">+ Tambah teks</button>
+<label>Ketuk untuk menambah elemen</label><div id="elems"></div>
+<div id="itemList" class="chips"></div>
+<div id="itemEdit" hidden>
+<div id="iText"><label>Isi teks</label><textarea id="iV" rows="2"></textarea><label>Huruf</label><select id="iF"></select>
+<label class="chk"><input type="checkbox" id="iO"> Garis tepi supaya terbaca di atas foto</label></div>
+<label>Warna</label><input type="color" id="iC">
+<label>Ukuran</label><input type="range" id="iS" min="0.02" max="0.3" step="0.005">
+<label>Putar</label><input type="range" id="iR" min="-180" max="180" step="1">
+<div class="row3"><button type="button" id="iDup">Duplikat</button><button type="button" id="iAll">Ke semua lembar</button><button type="button" id="iDel" style="color:#d12a2a">Hapus</button></div>
+</div>
+<small>Geser teks atau elemen langsung di gambar kalender. Emoji tidak didukung, pakai elemen di atas.</small>
 </details>
 
 <details><summary>3. Identitas usaha</summary>
@@ -359,7 +377,7 @@ const RESMI=`2027-01-01 | Tahun Baru Masehi | L
 2027-12-25 | Hari Raya Natal | L
 2027-12-26 | Isra Mikraj | L`;
 const FONTS=['Montserrat','Poppins','Playfair Display','Lora','Oswald','Nunito','Fredoka','Cinzel','Dancing Script','Bebas Neue','Pacifico','Abril Fatface','Quicksand','Caveat'];
-const DEF={layout:'klasik',size:'310x470',cw:300,ch:450,cover:true,company:'NAMA USAHA ANDA',slogan:'Melayani dengan sepenuh hati',contact:'Jl. Contoh No. 1, Kota Anda\nTelp/WA 08xx-xxxx-xxxx',fontHead:'Montserrat',fontBody:'Poppins',accent:'#1d5c63',paper:'#ffffff',ink:'#222222',red:'#d12a2a',weekStart:'0',pasaran:true,mini:true,legend:true,cutiRed:true,bleed:3,safe:10,bind:12,dpi:'300',color:'cmyk',marks:true,guides:true,hol:RESMI,photos:{},logo:null,theme:'laut',sheets:'auto',kolase:'',custom:[],areaH:0.45,gap:1,full:false,cell:'polos',deco:'none',edge:'lurus',moments:[],strip:true,hero:true,sample:true};
+const DEF={layout:'klasik',size:'310x470',cw:300,ch:450,cover:true,company:'NAMA USAHA ANDA',slogan:'Melayani dengan sepenuh hati',contact:'Jl. Contoh No. 1, Kota Anda\nTelp/WA 08xx-xxxx-xxxx',fontHead:'Montserrat',fontBody:'Poppins',accent:'#1d5c63',paper:'#ffffff',ink:'#222222',red:'#d12a2a',weekStart:'0',pasaran:true,mini:true,legend:true,cutiRed:true,bleed:3,safe:10,bind:12,dpi:'300',color:'cmyk',marks:true,guides:true,hol:RESMI,photos:{},logo:null,theme:'laut',sheets:'auto',items:{},kolase:'',custom:[],areaH:0.45,gap:1,full:false,cell:'polos',deco:'none',edge:'lurus',moments:[],strip:true,hero:true,sample:true};
 const TH=(name,accent,paper,ink,red,fontHead,fontBody,deco,edge,cell)=>({name,accent,paper,ink,red,fontHead,fontBody,deco,edge,cell});
 const THEMES={
  laut:TH('Laut Tenang','#1d5c63','#ffffff','#222222','#d12a2a','Montserrat','Poppins','none','lurus','polos'),
@@ -661,6 +679,35 @@ function strip(P,list,x,y,w,h){const n=Math.min(list.length,6),cw=w/Math.max(n,3
   P.face(m,lx+cw*.05+r,y+h/2,r*.9);const tx=lx+cw*.08+2*r,max=cw*.88-2*r;
   P.text(m.name||t.l,tx,y+h*.38,h*.26,{w:800,max});P.text(`${d} ${BULAN[mm]}`,tx,y+h*.63,h*.18,{c:S.ink,max});
   P.text(n<list.length&&i===n-1?`+${list.length-n} lainnya`:t.l+(age(m)?` ke-${age(m)}`:''),tx,y+h*.85,h*.17,{w:600,c:t.c,max})})}
+/* ---------- teks & elemen hiasan di atas halaman ---------- */
+const ELEMS={hati:'Hati',bintang:'Bintang',bunga:'Bunga',balon:'Balon',kue:'Kue',toga:'Toga',daun:'Daun',matahari:'Matahari',bulan:'Bulan',mahkota:'Mahkota',topi:'Topi pesta',kilau:'Kilau',awan:'Awan',ucapan:'Balon kata',pita:'Pita',selotip:'Selotip',panah:'Panah',pesta:'Konfeti'};
+/* digambar sebagai vektor supaya ikut tajam di PDF; r = setengah ukuran dalam piksel kanvas */
+function element(q,k,x,y,r,c){
+ const own=['mahkota','topi','kilau','awan','ucapan','pita','selotip','panah','pesta'];
+ if(!own.includes(k)){shape(q,k,x,y,r,c);return}
+ q.save();q.translate(x,y);q.fillStyle=c;q.strokeStyle=c;q.lineCap='round';q.lineJoin='round';
+ const poly=(pts,col)=>{q.fillStyle=col||c;q.beginPath();pts.forEach(([a,b],i)=>q[i?'lineTo':'moveTo'](a*r,b*r));q.closePath();q.fill()};
+ const dot=(a,b,d,col)=>{q.fillStyle=col||c;q.beginPath();q.arc(a*r,b*r,d*r,0,7);q.fill()};
+ if(k==='mahkota'){poly([[-1,.5],[-1,-.55],[-.5,-.05],[0,-.75],[.5,-.05],[1,-.55],[1,.5]]);poly([[-1,.62],[1,.62],[1,.82],[-1,.82]]);for(const[a,b]of[[-1,-.65],[0,-.85],[1,-.65]])dot(a,b,.13)}
+ else if(k==='topi'){poly([[-.65,.85],[0,-.75],[.65,.85]]);poly([[-.4,.25],[.29,-.04],[.4,.25],[-.52,.55]],'#ffffffaa');dot(0,-.8,.2,'#ffb000')}
+ else if(k==='kilau'){const star=(a,b,d)=>{q.beginPath();q.moveTo(a*r,(b-d)*r);for(const[cx,cy,ex,ey]of[[a,b,a+d,b],[a,b,a,b+d],[a,b,a-d,b],[a,b,a,b-d]])q.quadraticCurveTo(cx*r,cy*r,ex*r,ey*r);q.fill()};star(-.15,.1,.85);star(.65,-.6,.38);star(.7,.6,.25)}
+ else if(k==='awan'){dot(-.5,.15,.42);dot(0,-.15,.58);dot(.52,.12,.45);poly([[-.5,.1],[.52,.1],[.52,.57],[-.5,.57]])}
+ else if(k==='ucapan'){q.beginPath();q.ellipse(0,-.15*r,r,.68*r,0,0,7);q.fill();poly([[-.55,.3],[-.75,.95],[-.1,.5]])}
+ else if(k==='pita'){poly([[-1.5,-.2],[-.9,-.2],[-.9,.55],[-1.5,.55],[-1.25,.18]]);poly([[1.5,-.2],[.9,-.2],[.9,.55],[1.5,.55],[1.25,.18]]);poly([[-1.1,-.45],[1.1,-.45],[1.1,.3],[-1.1,.3]]);poly([[-1.1,.3],[-.9,.3],[-.9,.45]],'#00000055');poly([[1.1,.3],[.9,.3],[.9,.45]],'#00000055')}
+ else if(k==='selotip'){q.globalAlpha=.65;poly([[-1.3,-.35],[1.3,-.35],[1.2,-.18],[1.3,0],[1.2,.18],[1.3,.35],[-1.3,.35],[-1.2,.18],[-1.3,0],[-1.2,-.18]])}
+ else if(k==='panah'){poly([[-1,-.18],[.25,-.18],[.25,-.55],[1,0],[.25,.55],[.25,.18],[-1,.18]])}
+ else{for(let i=0;i<26;i++){const a=rnd(i+3)*6.28,d=Math.sqrt(rnd(i+9.5))*r;q.save();q.translate(Math.cos(a)*d,Math.sin(a)*d);q.rotate(rnd(i+.2)*6);q.fillStyle=i%3?PARTY[i%PARTY.length]:c;q.fillRect(-r*.09,-r*.045,r*.18,r*.09);q.restore()}}
+ q.restore()}
+let itemHits=[],sel=null;
+const itemsOf=key=>Array.isArray(S.items?.[key])?S.items[key]:[];
+function drawItems(ctx,pg,s,b,opt){const[W,H]=dims(),u=Math.min(W,H),X=v=>(v+b)*s;if(opt.hit)itemHits=[];
+ for(const it of itemsOf(pg.key)){const x=it.x*W,y=it.y*H,size=Math.max(.01,+it.s||.08)*u;let hw,hh;ctx.save();ctx.translate(X(x),X(y));ctx.rotate((+it.r||0)*Math.PI/180);
+  if(it.t==='el'){element(ctx,it.v,0,0,size*s,it.c);hw=size*(['pita','selotip'].includes(it.v)?1.4:1);hh=size}
+  else{const lines=String(it.v||' ').split('\n').slice(0,6);ctx.font=`700 ${size*s}px "${it.f}", sans-serif`;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
+   const lh=size*1.2,y0=-(lines.length-1)*lh/2+size*.35;hw=Math.max(...lines.map(l=>ctx.measureText(l).width))/s/2;hh=lines.length*lh/2;
+   lines.forEach((l,i)=>{if(it.o){ctx.strokeStyle=lum(it.c)>.6?'#000000':'#ffffff';ctx.lineWidth=size*.16*s;ctx.strokeText(l,0,(y0+i*lh)*s)}ctx.fillStyle=it.c;ctx.fillText(l,0,(y0+i*lh)*s)})}
+  if(opt.preview&&it===sel){ctx.strokeStyle='#e8457c';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(-(hw+1.5)*s,-(hh+1.5)*s,(hw+1.5)*2*s,(hh+1.5)*2*s);ctx.setLineDash([])}
+  ctx.restore();if(opt.hit)itemHits.push({it,x,y,hw:Math.max(hw,u*.035),hh:Math.max(hh,u*.035),r:(+it.r||0)*Math.PI/180})}}
 let manyMonths=false;
 function legendList(m){const ev=events(),out=[];Object.keys(ev).sort().forEach(k=>{if(+k.slice(0,4)===YEAR&&+k.slice(5,7)===m+1)for(const e of ev[k]){if(e.k==='C'&&!S.cutiRed)continue;const last=out[out.length-1],d=+k.slice(8);if(last&&last.t===e.t&&last.to===d-1)last.to=d;else out.push({from:d,to:d,t:e.t,k:e.k})}});for(const v of (!manyMonths&&S.strip&&monthMoms(m).length<=6&&(useGrid()||['klasik','penuh','angka','polaroid','keluarga'].includes(S.layout))?[]:monthMoms(m))){const d=+v.date.slice(8);out.push({from:d,to:d,t:momLabel(v),k:'M',c:typeOf(v).c})}return out.sort((a,b)=>a.from-b.from)}
 function legend(P,m,x,y,w,h,o={}){const L=legendList(m);if(!L.length)return;const cols=w>150?3:2,rows=Math.ceil(L.length/cols),lh=Math.min(h/rows,w*.032,6.5),cw=w/cols;
@@ -996,7 +1043,7 @@ function gridLayout(P,pg,ph,opt){
   const top=y+pad+hh+pad*.6,lg=S.legend?h*(n===12?.17:.15):0;
   grid(P,mm,x+pad,top,w-2*pad,y+h-top-lg-pad,{tiny:n===12,hit:opt.hit});if(lg)legend(P,mm,x+pad,y+h-lg-pad*.5,w-2*pad,lg)})}
 
-function draw(ctx,pg,s,b,opt={}){const real=S.layout;if(pg.months.length<2&&!useGrid())S.layout=effLayout();try{paint(ctx,pg,s,b,opt)}finally{S.layout=real}}
+function draw(ctx,pg,s,b,opt={}){const real=S.layout;if(pg.months.length<2&&!useGrid())S.layout=effLayout();try{paint(ctx,pg,s,b,opt)}finally{S.layout=real}drawItems(ctx,pg,s,b,opt)}
 function paint(ctx,pg,s,b,opt){
  manyMonths=pg.months.length>1;
  const [W,H]=dims(),P=painter(ctx,s,b);P.b=b;P.H=H;P.hit=opt.hit;
@@ -1085,6 +1132,7 @@ function photoInfo(pg){const list=slotsOf(pg);if(!list.includes(slot))slot='';$(
  for(const b of $('kolase').children)b.setAttribute('aria-pressed',b.dataset.k2===(KOLASE[S.kolase]?S.kolase:S.kolase==='custom'?'-':''));
  $('bebas').setAttribute('aria-pressed',isCustom());$('custom2').hidden=!isCustom();board();
  if(dmPage!==pg.key){dmPage=pg.key;if(!pg.months.includes(dm)){dm=pg.months[0]??0;dayGrid()}}
+ if(typeof itemPanel==='function'&&itemPage!==pg.key){itemPage=pg.key;sel=null;itemPanel()}
  $('gridNote').textContent=useGrid()?'Tampilan memakai susunan kolase rapi; warna, font, dan hiasan template tetap.':'';
  document.querySelector('[data-k=cover]').disabled=S.sheets!=='auto';
  const ph=S.photos[pg.key+slot];$('zoom').value=ph?.zoom||1;$('px').value=ph?.px??.5;$('py').value=ph?.py??.5;if(document.activeElement!==$('caption'))$('caption').value=ph?.cap||'';
@@ -1102,10 +1150,11 @@ async function saveFile(name,blob){
  if(window.claude?.use){if(!dl)dl=await window.claude.use('downloads');if(!dl)throw new Error('Unduhan tidak tersedia di tampilan ini. Gunakan file HTML-nya di komputer.');await dl.save({filename:name,data:blob});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 
-async function fontsReady(){const all=[];for(const f of new Set([S.fontHead,S.fontBody,'Dancing Script']))for(const w of[400,600,800])all.push(document.fonts.load(`${w} 20px "${f}"`).catch(()=>{}));await Promise.all(all);
+const itemFonts=()=>Object.values(S.items||{}).flat().filter(i=>i.t==='teks').map(i=>i.f);
+async function fontsReady(){const all=[];for(const f of new Set([S.fontHead,S.fontBody,'Dancing Script',...itemFonts()]))for(const w of[400,600,800])all.push(document.fonts.load(`${w} 20px "${f}"`).catch(()=>{}));await Promise.all(all);
  await Promise.all([...Object.values(S.photos).map(p=>p.src),S.logo,...S.moments.map(m=>m.photo)].filter(Boolean).map(src=>{img(src);return imgs.get(src).decode().catch(()=>{})}))}
 function pageCanvas(pg,dpi){const [W,H]=dims(),b=+S.bleed,s=dpi/25.4,cv=document.createElement('canvas');cv.width=Math.round((W+2*b)*s);cv.height=Math.round((H+2*b)*s);draw(cv.getContext('2d'),pg,s,b);return cv}
-async function makePDF(list){await loadOutlineFonts([S.fontHead,S.fontBody]);const [W,H]=dims();
+async function makePDF(list){await loadOutlineFonts([S.fontHead,S.fontBody,...itemFonts()]);const [W,H]=dims();
  return vectorPDF({list,W,H,bleed:+S.bleed,marks:S.marks,cmyk:S.color==='cmyk',draw,progress:i=>status(`Membuat halaman ${i+1} dari ${list.length}…`)})}
 let busy=false;
 async function run(fn){if(busy)return;busy=true;const bs=['pdfAll','pdfOne','aiOne','pack','save','uPdf','uZip','uJpg'].map($);bs.forEach(x=>x.disabled=true);
@@ -1172,14 +1221,14 @@ function existing(key){const M=moms(key),ev=events()[key]||[],after=()=>{existin
 function openDate(key,mom){dkey=key;$('dDate').value=key;const d=new Date(key+'T12:00');$('dTitle').textContent=mom?'Ubah momen':`${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}`;
  const M=moms(key);existing(key);
  fill(mom||M[0]);$('dlg').showModal();fontsReady().then(preview)}
-$('view').onclick=e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/viewScale-S.bleed,y=(e.clientY-r.top)/viewScale-S.bleed,at=hits.filter(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h),d=at.find(h=>h.key);if(swiped){swiped=false;return}if(d)openDate(d.key);else if(at.some(h=>h.photo)){const f=at.find(h=>h.photo);slot=f.slot||'';$('slot').value=slot;showTab(fotoTab);$('photo').click()}};
+$('view').onclick=e=>{if(eat){eat=false;return}const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/viewScale-S.bleed,y=(e.clientY-r.top)/viewScale-S.bleed,at=hits.filter(h=>x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h),d=at.find(h=>h.key);if(swiped){swiped=false;return}if(d)openDate(d.key);else if(at.some(h=>h.photo)){const f=at.find(h=>h.photo);slot=f.slot||'';$('slot').value=slot;showTab(fotoTab);$('photo').click()}};
 /* geser untuk ganti halaman */
 let sx=null,sy=0,swiped=false;
 $('stage').addEventListener('touchstart',e=>{swiped=false;sx=e.touches.length===1&&zoomed===1?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true});
 $('stage').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;(dx<0?$('next'):$('prev')).click()}},{passive:true});
 $('zoomBtn').onclick=()=>{zoomed=zoomed===1?2.5:1;$('zoomBtn').textContent=zoomed===1?'🔍 Perbesar':'↩ Kecilkan';render()};
 /* tab bawah (HP) */
-const secs=[...document.querySelectorAll('aside details')],TABS=[['🎨','Tema'],['🎂','Momen'],['📐','Ukuran'],['🖼️','Foto'],['🏪','Usaha'],['✏️','Gaya'],['📅','Libur'],['🛒','Pesan'],['💾','Simpan']],fotoTab=3,mq=matchMedia('(max-width:800px)');
+const secs=[...document.querySelectorAll('aside details')],TABS=[['🎨','Tema'],['🎂','Momen'],['📐','Ukuran'],['🖼️','Foto'],['✨','Hias'],['🏪','Usaha'],['✏️','Gaya'],['📅','Libur'],['🛒','Pesan'],['💾','Simpan']],fotoTab=3,mq=matchMedia('(max-width:800px)');
 let tab=0;
 function showTab(i){const same=i===tab&&!$('app').classList.contains('full');tab=i;secs.forEach((d,j)=>{d.classList.toggle('on',j===i);if(mq.matches&&j===i)d.open=true});
  [...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));$('app').classList.remove('full');document.querySelector('aside').scrollTop=0;return same}
@@ -1221,7 +1270,7 @@ function applySize(k){const desk=/^d_/.test(k),sheet=/^s_/.test(k);if(desk){S.si
 /* galeri template */
 let thumbRun=0;
 const themeKeys=()=>CATS[cat]||Object.keys(THEMES);
-function drawThumb(c,k){const{name,...t}=THEMES[k],keep=S,size=sizeOf(k),[tw,th_]=size.split('x').map(Number);c.height=Math.round(c.width*th_/tw);S={...keep,...t,layout:LAYOUT_OF[k],sheets:keep.sheets,kolase:'',sample:true,photos:{},logo:null,moments:[],size,safe:tw>th_?6:10,bind:10,bleed:0,pasaran:false,mini:false,legend:false,hero:false};
+function drawThumb(c,k){const{name,...t}=THEMES[k],keep=S,size=sizeOf(k),[tw,th_]=size.split('x').map(Number);c.height=Math.round(c.width*th_/tw);S={...keep,...t,layout:LAYOUT_OF[k],sheets:keep.sheets,kolase:'',sample:true,items:{},photos:{},logo:null,moments:[],size,safe:tw>th_?6:10,bind:10,bleed:0,pasaran:false,mini:false,legend:false,hero:false};
  try{const list=pages();const q=list.find(p=>p.key!=='cover')||list[0];draw(c.getContext('2d'),{...q,months:q.months.length>1?q.months:[Object.keys(THEMES).indexOf(k)%12]},c.width/tw,0)}finally{S=keep}}
 function setSheets(v){S.sheets=v;page=pages()[0].key==='cover'?1:0;slot='';syncForm();changed();thumbs()}
 function thumbs(){const run=++thumbRun,todo=[];
@@ -1290,6 +1339,30 @@ $('delFrame').onclick=()=>{if(S.custom.length<2)return;const i=slot?+slot.slice(
  for(const key of['cover','poster',...[...Array(12).keys()].map(m=>'m'+m)])for(let j=i;j<S.custom.length;j++){const next=j+1<S.custom.length?S.photos[key+slotName(j+1)]:null;if(next)S.photos[key+slotName(j)]=next;else delete S.photos[key+slotName(j)]}
  slot='';setFrames(S.custom.filter((_,j)=>j!==i))};
 $('slot').addEventListener('change',()=>board());
+
+/* ---------- panel & geser teks/elemen ---------- */
+let eat=false,move=null;
+const clean=t=>t.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu,'');
+function addItem(o){const key=cur().key;const list=[...itemsOf(key)];if(list.length>=30)return;const it={x:.5+((list.length*2)%5-2)*.16,y:.14+(Math.floor(list.length/3)%4)*.08,r:0,...o};list.push(it);S.items={...S.items,[key]:list};sel=it;itemPanel();changed()}
+function itemPanel(){const key=cur().key,list=itemsOf(key);if(!list.includes(sel))sel=null;
+ $('itemList').replaceChildren(...list.map(it=>{const b=document.createElement('button');b.type='button';b.textContent=it.t==='el'?ELEMS[it.v]||it.v:it.v||'(teks kosong)';b.setAttribute('aria-pressed',it===sel);b.onclick=()=>{sel=it;itemPanel();render()};return b}));
+ $('itemEdit').hidden=!sel;if(!sel)return;$('iText').hidden=sel.t!=='teks';if(document.activeElement!==$('iV'))$('iV').value=sel.t==='teks'?sel.v:'';if(sel.t==='teks'){$('iF').value=sel.f;$('iO').checked=!!sel.o}$('iC').value=sel.c;$('iS').value=sel.s;$('iR').value=sel.r}
+$('iF').replaceChildren(...FONTS.map(f=>new Option(f,f)));
+$('addText').onclick=()=>{addItem({t:'teks',v:'Tulisan kamu',s:.08,c:'#ffffff',f:'Dancing Script',o:true});fontsReady().then(render)};
+$('elems').replaceChildren(...Object.entries(ELEMS).map(([k,n])=>{const b=document.createElement('button'),c=document.createElement('canvas');b.type='button';b.title=n;b.setAttribute('aria-label','Tambah '+n);c.width=c.height=80;element(c.getContext('2d'),k,40,40,['pita','selotip'].includes(k)?26:34,'#e8457c');b.append(c);b.onclick=()=>addItem({t:'el',v:k,s:.09,c:'#e8457c'});return b}));
+for(const[id,prop,num]of[['iV','v'],['iF','f'],['iC','c'],['iS','s',1],['iR','r',1]])$(id).addEventListener('input',()=>{if(!sel)return;sel[prop]=num?+$(id).value:id==='iV'?clean($(id).value):$(id).value;changed();if(id==='iV')itemPanel();if(id==='iF')fontsReady().then(render)});
+$('iO').onchange=()=>{if(sel){sel.o=$('iO').checked;changed()}};
+$('iDel').onclick=()=>{const key=cur().key;S.items={...S.items,[key]:itemsOf(key).filter(i=>i!==sel)};sel=null;itemPanel();changed()};
+$('iDup').onclick=()=>{if(sel)addItem({...sel,x:Math.min(.95,sel.x+.06),y:Math.min(.95,sel.y+.04)})};
+$('iAll').onclick=()=>{if(!sel)return;const items={...S.items};for(const pg of pages())if(pg.key!==cur().key)items[pg.key]=[...itemsOf(pg.key),{...sel}].slice(0,30);S.items=items;changed();$('iAll').textContent='Sudah disalin ✓';setTimeout(()=>$('iAll').textContent='Ke semua lembar',1500)};
+/* geser di gambar */
+const mmAt=e=>{const r=$('view').getBoundingClientRect();return[(e.clientX-r.left)/viewScale-S.bleed,(e.clientY-r.top)/viewScale-S.bleed]};
+function itemAt(x,y){for(let i=itemHits.length-1;i>=0;i--){const h=itemHits[i],dx=x-h.x,dy=y-h.y,c=Math.cos(-h.r),n=Math.sin(-h.r);if(Math.abs(dx*c-dy*n)<=h.hw&&Math.abs(dx*n+dy*c)<=h.hh)return h}}
+$('view').addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length===1&&itemAt(...mmAt(t))){e.preventDefault();e.stopPropagation()}},{passive:false});
+$('view').addEventListener('pointerdown',e=>{eat=false;const[x,y]=mmAt(e),h=itemAt(x,y);if(!h){if(sel){sel=null;itemPanel();render()}return}e.preventDefault();eat=e.pointerType==='mouse';sel=h.it;move={dx:h.it.x*dims()[0]-x,dy:h.it.y*dims()[1]-y};$('view').setPointerCapture(e.pointerId);itemPanel();render()});
+$('view').addEventListener('pointermove',e=>{if(!move||!sel)return;const[x,y]=mmAt(e),[W,H]=dims();sel.x=Math.min(1,Math.max(0,(x+move.dx)/W));sel.y=Math.min(1,Math.max(0,(y+move.dy)/H));render()});
+for(const t of['pointerup','pointercancel'])$('view').addEventListener(t,()=>{if(move){move=null;changed()}});
+let itemPage='';
 
 kolaseButtons();syncForm();render();thumbs();
 (async()=>{try{const d=await idb('readonly');if(d){S={...structuredClone(DEF),...d};if(!FONTS.includes(S.fontHead))S.fontHead='Montserrat';if(!FONTS.includes(S.fontBody))S.fontBody='Poppins';S.bind=Math.max(10,+S.bind||12);syncForm()}}catch(e){}await fontsReady();
