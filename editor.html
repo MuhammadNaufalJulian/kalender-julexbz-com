@@ -113,6 +113,15 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 #elems{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px;margin-top:4px}
 #elems button{padding:3px;line-height:0}#elems canvas{width:100%;height:auto}
 #itemList{flex-wrap:wrap;margin-top:8px}#itemList button{border-radius:99px;padding:4px 12px;max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pickrow{display:flex;gap:12px;align-items:center;margin-top:8px}
+.pickrow canvas{width:64px;height:auto;border-radius:4px;border:1px solid var(--line);flex:none}
+.pickrow div{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:0}
+.next{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.more{width:100%;margin-top:10px;text-align:left}
+.more[aria-expanded=true]{border-color:var(--acc)}
+.more::after{content:'▾';float:right}.more[aria-expanded=true]::after{content:'▴'}
+#advBox button{width:100%;margin-top:6px}
+@media (min-width:801px){aside summary{padding:6px 0;font-size:15px}}
 </style>
 </head>
 <body>
@@ -120,9 +129,16 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <aside>
 <h1><a href="index.html" style="color:inherit;text-decoration:none">← Studio Kalender 2027</a></h1>
 
-<details open><summary>Template siap pakai (klik untuk pakai)</summary><div id="lembar" class="chips" aria-label="Jumlah lembar"></div><div id="cats"></div><div id="themes"></div></details>
+<details open><summary>🎨 Pilih template</summary>
+<div id="picked" hidden>
+<div class="pickrow"><canvas id="pickedCv" width="186" height="282"></canvas><div><small>✓ Template dipilih</small><b id="pickedName"></b><button type="button" id="change">🔁 Ganti template</button></div></div>
+<label>Lanjut edit:</label>
+<div class="next"><button type="button" data-go="3">🖼️ Pasang foto</button><button type="button" data-go="1">🎂 Tambah momen</button><button type="button" data-go="4">✨ Teks &amp; hiasan</button><button type="button" class="pri" id="goDl">⬇ Unduh gratis</button></div>
+</div>
+<div id="gallery"><small>Ketuk salah satu model. Pilih juga jumlah lembarnya.</small><div id="lembar" class="chips" aria-label="Jumlah lembar"></div><div id="cats"></div><div id="themes"></div></div>
+</details>
 
-<details open><summary>Momen spesial: ulang tahun dll.</summary>
+<details><summary>🎂 Momen spesial: ulang tahun dll.</summary>
 <small>Ketuk tanggal di pratinjau, atau tombol di bawah. Foto orangnya tampil di kotak tanggal itu.</small>
 <label>Isi per tanggal: pilih bulan, lalu ketuk tanggalnya</label>
 <select id="dmonth"></select>
@@ -135,7 +151,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <button id="demo" style="width:100%;margin-top:6px">Isi contoh momen (nama fiktif)</button>
 </details>
 
-<details open><summary>1. Template &amp; ukuran</summary>
+<details><summary>📐 Ukuran &amp; lembar</summary>
 <label>Jumlah lembar (12 bulan)</label>
 <select data-k="sheets"><option value="auto">Sesuai template</option><option value="1">1 lembar (12 bulan)</option><option value="3">3 lembar (4 bulan per lembar)</option><option value="4">4 lembar (3 bulan per lembar)</option><option value="6">6 lembar (2 bulan per lembar)</option><option value="7">7 lembar (sampul + 6)</option><option value="12">12 lembar (1 bulan per lembar)</option><option value="13">13 lembar (sampul + 12)</option></select>
 <label>Tata letak</label>
@@ -187,9 +203,20 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <label class="chk"><input type="checkbox" data-k="cover"> Tambah halaman sampul</label>
 </details>
 
-<details open><summary>2. Foto halaman ini</summary>
+<details><summary>🖼️ Foto halaman ini</summary>
 <small>Tip: ketuk area foto di pratinjau untuk memilih gambar.</small>
-<label class="chk"><input type="checkbox" data-k="sample"> Tampilkan contoh ilustrasi orang (bertanda CONTOH)</label>
+<small id="gridNote"></small>
+<div id="slotWrap"><label>Bingkai foto yang diisi</label><select id="slot"></select></div>
+<label>Pilih foto</label><input type="file" id="photo" accept="image/*">
+<label>Perbesar</label><input type="range" id="zoom" min="1" max="3" step="0.01">
+<label>Geser kiri–kanan</label><input type="range" id="px" min="0" max="1" step="0.01">
+<label>Geser atas–bawah</label><input type="range" id="py" min="0" max="1" step="0.01">
+<label>Teks keterangan</label><input type="text" id="caption" placeholder="mis. Selamat Tahun Baru">
+<div class="row" style="margin-top:8px"><button id="delPhoto">Hapus foto</button><button id="allPhoto">Pakai di semua</button></div>
+<label>Isi banyak sekaligus (urut lembar, lalu bingkai)</label><input type="file" id="bulk" accept="image/*" multiple>
+<small id="dpiInfo"></small>
+<button type="button" class="more" data-more="kolBox" aria-expanded="false">🧩 Ubah bentuk kolase</button>
+<div id="kolBox" hidden>
 <label>Bentuk kolase (berlaku untuk semua lembar)</label>
 <div id="kolase"></div>
 <button type="button" id="bebas">✥ Kolase bebas: atur sendiri</button>
@@ -205,19 +232,11 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <label class="chk"><input type="checkbox" data-k="full"> Foto penuh sampai tepi kertas</label>
 <small>Bagian atas kertas sekitar 1 cm terpakai jilid, jadi jangan taruh wajah di situ.</small>
 </div>
-<small id="gridNote"></small>
-<div id="slotWrap"><label>Bingkai foto yang diisi</label><select id="slot"></select></div>
-<input type="file" id="photo" accept="image/*">
-<label>Perbesar</label><input type="range" id="zoom" min="1" max="3" step="0.01">
-<label>Geser kiri–kanan</label><input type="range" id="px" min="0" max="1" step="0.01">
-<label>Geser atas–bawah</label><input type="range" id="py" min="0" max="1" step="0.01">
-<label>Teks keterangan</label><input type="text" id="caption" placeholder="mis. Selamat Tahun Baru">
-<div class="row" style="margin-top:8px"><button id="delPhoto">Hapus foto</button><button id="allPhoto">Pakai di semua</button></div>
-<label>Isi banyak sekaligus (urut lembar, lalu bingkai)</label><input type="file" id="bulk" accept="image/*" multiple>
-<small id="dpiInfo"></small>
+</div>
+<label class="chk"><input type="checkbox" data-k="sample"> Tampilkan contoh ilustrasi orang (bertanda CONTOH)</label>
 </details>
 
-<details open><summary>Teks &amp; elemen di atas foto</summary>
+<details><summary>✨ Teks &amp; hiasan</summary>
 <button type="button" class="pri" id="addText">+ Tambah teks</button>
 <label>Ketuk untuk menambah elemen</label><div id="elems"></div>
 <div id="itemList" class="chips"></div>
@@ -232,7 +251,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <small>Geser teks atau elemen langsung di gambar kalender. Emoji tidak didukung, pakai elemen di atas.</small>
 </details>
 
-<details><summary>3. Identitas usaha</summary>
+<details><summary>🏪 Identitas usaha</summary>
 <label>Nama</label><input data-k="company">
 <label>Slogan</label><input data-k="slogan">
 <label>Alamat / telepon / media sosial</label><textarea data-k="contact" rows="3"></textarea>
@@ -240,7 +259,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <button id="delLogo" style="margin-top:6px">Hapus logo</button>
 </details>
 
-<details><summary>4. Tampilan</summary>
+<details><summary>✏️ Warna &amp; huruf</summary>
 <label>Font judul</label><select data-k="fontHead"></select>
 <label>Font angka &amp; teks</label><select data-k="fontBody"></select>
 <div class="row">
@@ -259,17 +278,19 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <label class="chk"><input type="checkbox" data-k="cutiRed"> Tandai cuti bersama (oranye)</label>
 </details>
 
-<details><summary>5. Hari libur &amp; acara</summary>
+<details><summary>📅 Hari libur &amp; acara</summary>
 <small>Klik tanggal di pratinjau untuk menambah acara. Daftar di bawah juga bisa diedit. Format: tanggal | keterangan | L (libur), C (cuti bersama), atau A (acara).</small>
 <textarea id="hol" rows="12" style="font-size:12px;white-space:pre"></textarea>
 <button id="resetHol" style="margin-top:6px">Kembalikan daftar resmi</button>
 </details>
 
-<details open><summary>6. Pesan kalender</summary>
-<small>Sudah selesai mendesain? Pilih mau terima file desainnya, atau kalender jadi diantar ke rumah.</small>
-<button class="pri" id="order">Pesan kalender saya →</button>
+<details><summary>🛒 Unduh &amp; pesan</summary>
 <div id="shop">
-<label><b>Pengaturan unduhan</b></label>
+<small>Unduh desainmu gratis. PDF atau ZIP bisa langsung dibawa ke percetakan.</small>
+<button class="pri" id="pdfAll">⬇ PDF semua halaman</button>
+<button class="pri" id="pack">⬇ ZIP percetakan (PDF + AI)</button>
+<button type="button" class="more" data-more="advBox" aria-expanded="false">⚙️ Pengaturan lanjutan (percetakan)</button>
+<div id="advBox" hidden>
 <div class="row">
 <div><label>Bleed (mm)</label><input type="number" data-k="bleed" min="0" max="10"></div>
 <div><label>Margin aman (mm)</label><input type="number" data-k="safe" min="3" max="40"></div>
@@ -277,17 +298,18 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <div><label>Warna</label><select data-k="color"><option value="cmyk">CMYK</option><option value="rgb">RGB</option></select></div>
 </div>
 <label class="chk"><input type="checkbox" data-k="marks"> Tanda potong (crop mark)</label>
-<button class="pri" id="pdfAll">PDF vektor semua halaman</button>
-<button class="pri" id="pdfOne">PDF vektor halaman ini</button>
-<button class="pri" id="aiOne">File AI halaman ini (.ai)</button>
-<button class="pri" id="pack">Paket percetakan (ZIP): PDF + AI tiap halaman</button>
-<small>Teks sudah jadi outline. CorelDRAW: pakai File → Import pada PDF, lalu simpan sebagai CDR.</small>
-</div>
+<button id="pdfOne">PDF halaman ini saja</button>
+<button id="aiOne">File AI halaman ini (.ai)</button>
 <label class="chk"><input type="checkbox" data-k="guides"> Garis bantu di pratinjau (tidak ikut cetak)</label>
+<small>Teks sudah jadi outline. CorelDRAW: File → Import pada PDF, lalu simpan sebagai CDR.</small>
+</div>
+</div>
 <div id="status" role="status"></div>
+<label>Mau kalender jadi diantar ke rumah?</label>
+<button class="pri" id="order">Pesan kalender cetak →</button>
 </details>
 
-<details><summary>Simpan / buka proyek</summary>
+<details><summary>💾 Simpan / buka desain</summary>
 <small>Perubahan tersimpan otomatis di browser ini. Untuk cadangan atau pindah perangkat, simpan file proyek.</small>
 <button id="save" style="width:100%;margin-top:8px">Simpan file proyek</button>
 <label>Buka file proyek</label><input type="file" id="load">
@@ -1228,12 +1250,21 @@ $('stage').addEventListener('touchstart',e=>{swiped=false;sx=e.touches.length===
 $('stage').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;(dx<0?$('next'):$('prev')).click()}},{passive:true});
 $('zoomBtn').onclick=()=>{zoomed=zoomed===1?2.5:1;$('zoomBtn').textContent=zoomed===1?'🔍 Perbesar':'↩ Kecilkan';render()};
 /* tab bawah (HP) */
-const secs=[...document.querySelectorAll('aside details')],TABS=[['🎨','Tema'],['🎂','Momen'],['📐','Ukuran'],['🖼️','Foto'],['✨','Hias'],['🏪','Usaha'],['✏️','Gaya'],['📅','Libur'],['🛒','Pesan'],['💾','Simpan']],fotoTab=3,mq=matchMedia('(max-width:800px)');
+const secs=[...document.querySelectorAll('aside details')],TABS=[['🎨','Tema'],['🎂','Momen'],['📐','Ukuran'],['🖼️','Foto'],['✨','Hias'],['🏪','Usaha'],['✏️','Gaya'],['📅','Libur'],['⬇','Unduh'],['💾','Simpan']],fotoTab=3,mq=matchMedia('(max-width:800px)');
 let tab=0;
-function showTab(i){const same=i===tab&&!$('app').classList.contains('full');tab=i;secs.forEach((d,j)=>{d.classList.toggle('on',j===i);if(mq.matches&&j===i)d.open=true});
+function showTab(i){const same=i===tab&&!$('app').classList.contains('full');tab=i;secs.forEach((d,j)=>{d.classList.toggle('on',j===i);d.open=j===i});
  [...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));$('app').classList.remove('full');document.querySelector('aside').scrollTop=0;return same}
 $('tabs').replaceChildren(...TABS.map(([ic,t],i)=>{const b=document.createElement('button'),g=document.createElement('b');g.textContent=ic;b.append(g,t);b.setAttribute('role','tab');b.onclick=()=>{if(showTab(i))$('app').classList.add('full')};return b}));
 showTab(0);
+/* desktop: satu bagian terbuka saja */
+secs.forEach((d,i)=>d.querySelector('summary').addEventListener('click',e=>{e.preventDefault();if(d.open){d.open=false;return}showTab(i);d.scrollIntoView({block:'nearest'})}));
+/* template terpilih: galeri ditutup */
+$('load').addEventListener('change',()=>setPicked(''));
+function setPicked(k){const on=!!k;$('picked').hidden=!on;$('gallery').hidden=on;if(!on)return;$('pickedName').textContent=THEMES[k].name;document.querySelector('aside').scrollTop=0;fontsReady().then(()=>drawThumb($('pickedCv'),k))}
+$('change').onclick=()=>{setPicked('');document.querySelector('#themes [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showTab(+b.dataset.go));
+$('goDl').onclick=()=>$('dlBtn').click();
+document.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{const x=$(b.dataset.more);x.hidden=!x.hidden;b.setAttribute('aria-expanded',!x.hidden)});
 new ResizeObserver(()=>render()).observe($('stage'));
 $('addMom').onclick=()=>{const m=pages()[page].months[0]??0;openDate(iso(YEAR,m,1));fill()};
 async function shrink(file,max=900){const bm=await createImageBitmap(file),k=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)}
@@ -1279,7 +1310,7 @@ function thumbs(){const run=++thumbRun,todo=[];
  $('themes').classList.toggle('wide',cat==='Meja');
  $('themes').replaceChildren(...themeKeys().map(k=>{const b=document.createElement('button');b.dataset.t=k;b.setAttribute('aria-pressed',S.theme===k);
   const c=document.createElement('canvas');c.width=186;c.height=282;todo.push([c,k]);b.append(c,THEMES[k].name);
-  b.onclick=()=>{const{name,...v}=THEMES[k];Object.assign(S,v,{theme:k,layout:LAYOUT_OF[k]});applySize(k);page=pages()[0].key==='cover'?1:0;slot='';syncForm();changed();fontsReady().then(render)};return b}));
+  b.onclick=()=>{setPicked(k);const{name,...v}=THEMES[k];Object.assign(S,v,{theme:k,layout:LAYOUT_OF[k]});applySize(k);page=pages()[0].key==='cover'?1:0;slot='';syncForm();changed();fontsReady().then(render)};return b}));
  (function step(){if(run!==thumbRun||!todo.length)return;for(const[c,k]of todo.splice(0,3))drawThumb(c,k);setTimeout(step)})()}
 const allFonts=()=>Promise.race([Promise.all(FONTS.flatMap(f=>[400,700].map(w=>document.fonts.load(`${w} 20px "${f}"`).catch(()=>{})))),new Promise(r=>setTimeout(r,4000))]);
 
@@ -1359,7 +1390,7 @@ $('iAll').onclick=()=>{if(!sel)return;const items={...S.items};for(const pg of p
 const mmAt=e=>{const r=$('view').getBoundingClientRect();return[(e.clientX-r.left)/viewScale-S.bleed,(e.clientY-r.top)/viewScale-S.bleed]};
 function itemAt(x,y){for(let i=itemHits.length-1;i>=0;i--){const h=itemHits[i],dx=x-h.x,dy=y-h.y,c=Math.cos(-h.r),n=Math.sin(-h.r);if(Math.abs(dx*c-dy*n)<=h.hw&&Math.abs(dx*n+dy*c)<=h.hh)return h}}
 $('view').addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length===1&&itemAt(...mmAt(t))){e.preventDefault();e.stopPropagation()}},{passive:false});
-$('view').addEventListener('pointerdown',e=>{eat=false;const[x,y]=mmAt(e),h=itemAt(x,y);if(!h){if(sel){sel=null;itemPanel();render()}return}e.preventDefault();eat=e.pointerType==='mouse';sel=h.it;move={dx:h.it.x*dims()[0]-x,dy:h.it.y*dims()[1]-y};$('view').setPointerCapture(e.pointerId);itemPanel();render()});
+$('view').addEventListener('pointerdown',e=>{eat=false;const[x,y]=mmAt(e),h=itemAt(x,y);if(!h){if(sel){sel=null;itemPanel();render()}return}e.preventDefault();eat=e.pointerType==='mouse';sel=h.it;if(!mq.matches)showTab(4);move={dx:h.it.x*dims()[0]-x,dy:h.it.y*dims()[1]-y};$('view').setPointerCapture(e.pointerId);itemPanel();render()});
 $('view').addEventListener('pointermove',e=>{if(!move||!sel)return;const[x,y]=mmAt(e),[W,H]=dims();sel.x=Math.min(1,Math.max(0,(x+move.dx)/W));sel.y=Math.min(1,Math.max(0,(y+move.dy)/H));render()});
 for(const t of['pointerup','pointercancel'])$('view').addEventListener(t,()=>{if(move){move=null;changed()}});
 let itemPage='';
