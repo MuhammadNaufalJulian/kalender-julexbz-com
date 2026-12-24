@@ -102,6 +102,12 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 #days button.isi{background:#e8457c;border-color:#e8457c;color:#fff}
 #days button.acr{border-color:#e07b00;box-shadow:inset 0 -4px 0 #e07b00}
 .item{display:flex;gap:6px;margin-top:6px}.item button:first-child{flex:1;text-align:left}.item .x{flex:none;width:44px;color:#d12a2a}
+#bebas{width:100%;margin-top:8px}#bebas[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
+#board{position:relative;margin:6px 8px 0;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/16px 16px;outline:1px solid var(--line);touch-action:none;user-select:none}
+#board div{position:absolute;box-sizing:border-box;background:#5b8f9566 center/cover;border:2px solid #1d5c63;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;cursor:move;touch-action:none}
+#board div.on{border-color:#e8457c;border-width:3px;z-index:2}
+#board i{position:absolute;right:-12px;bottom:-12px;width:28px;height:28px;border-radius:50%;background:#e8457c;border:3px solid #fff;cursor:nwse-resize;touch-action:none}
 </style>
 </head>
 <body>
@@ -181,6 +187,19 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <label class="chk"><input type="checkbox" data-k="sample"> Tampilkan contoh ilustrasi orang (bertanda CONTOH)</label>
 <label>Bentuk kolase (berlaku untuk semua lembar)</label>
 <div id="kolase"></div>
+<button type="button" id="bebas">✥ Kolase bebas: atur sendiri</button>
+<div id="custom2" hidden>
+<div class="row3"><div><label>Mendatar</label><input type="number" id="nH" min="0" max="12" value="2"></div><div><label>Tegak</label><input type="number" id="nV" min="0" max="12" value="2"></div><div><label>Persegi</label><input type="number" id="nS" min="0" max="12" value="0"></div></div>
+<button type="button" class="pri" id="fill">Susun dan penuhi area</button>
+<label>Geser bingkai untuk memindahkan, tarik titik di pojok untuk mengubah ukuran</label>
+<div id="board"></div>
+<div class="row3"><button type="button" data-add="h">+ Mendatar</button><button type="button" data-add="v">+ Tegak</button><button type="button" data-add="s">+ Persegi</button></div>
+<button type="button" id="delFrame" style="width:100%;margin-top:6px">Hapus bingkai terpilih</button>
+<label>Tinggi area foto (kalender di bawahnya menyesuaikan)</label><input type="range" data-k="areaH" min="0.2" max="0.65" step="0.01">
+<label>Jarak antar foto</label><input type="range" data-k="gap" min="0" max="3" step="0.1">
+<label class="chk"><input type="checkbox" data-k="full"> Foto penuh sampai tepi kertas</label>
+<small>Bagian atas kertas sekitar 1 cm terpakai jilid, jadi jangan taruh wajah di situ.</small>
+</div>
 <small id="gridNote"></small>
 <div id="slotWrap"><label>Bingkai foto yang diisi</label><select id="slot"></select></div>
 <input type="file" id="photo" accept="image/*">
@@ -241,6 +260,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <button class="pri" id="pdfAll">PDF vektor semua halaman</button>
 <button class="pri" id="pdfOne">PDF vektor halaman ini</button>
 <button class="pri" id="aiOne">File AI halaman ini (.ai)</button>
+<button class="pri" id="pack">Paket percetakan (ZIP): PDF + AI tiap halaman</button>
 <small>Teks sudah jadi outline. CorelDRAW: pakai File → Import pada PDF, lalu simpan sebagai CDR.</small>
 </div>
 <label class="chk"><input type="checkbox" data-k="guides"> Garis bantu di pratinjau (tidak ikut cetak)</label>
@@ -327,7 +347,7 @@ const RESMI=`2027-01-01 | Tahun Baru Masehi | L
 2027-12-25 | Hari Raya Natal | L
 2027-12-26 | Isra Mikraj | L`;
 const FONTS=['Montserrat','Poppins','Playfair Display','Lora','Oswald','Nunito','Fredoka','Cinzel','Dancing Script','Bebas Neue','Pacifico','Abril Fatface','Quicksand','Caveat'];
-const DEF={layout:'klasik',size:'310x470',cw:300,ch:450,cover:true,company:'NAMA USAHA ANDA',slogan:'Melayani dengan sepenuh hati',contact:'Jl. Contoh No. 1, Kota Anda\nTelp/WA 08xx-xxxx-xxxx',fontHead:'Montserrat',fontBody:'Poppins',accent:'#1d5c63',paper:'#ffffff',ink:'#222222',red:'#d12a2a',weekStart:'0',pasaran:true,mini:true,legend:true,cutiRed:true,bleed:3,safe:10,bind:12,dpi:'300',color:'cmyk',marks:true,guides:true,hol:RESMI,photos:{},logo:null,theme:'laut',sheets:'auto',kolase:'',cell:'polos',deco:'none',edge:'lurus',moments:[],strip:true,hero:true,sample:true};
+const DEF={layout:'klasik',size:'310x470',cw:300,ch:450,cover:true,company:'NAMA USAHA ANDA',slogan:'Melayani dengan sepenuh hati',contact:'Jl. Contoh No. 1, Kota Anda\nTelp/WA 08xx-xxxx-xxxx',fontHead:'Montserrat',fontBody:'Poppins',accent:'#1d5c63',paper:'#ffffff',ink:'#222222',red:'#d12a2a',weekStart:'0',pasaran:true,mini:true,legend:true,cutiRed:true,bleed:3,safe:10,bind:12,dpi:'300',color:'cmyk',marks:true,guides:true,hol:RESMI,photos:{},logo:null,theme:'laut',sheets:'auto',kolase:'',custom:[],areaH:0.45,gap:1,full:false,cell:'polos',deco:'none',edge:'lurus',moments:[],strip:true,hero:true,sample:true};
 const TH=(name,accent,paper,ink,red,fontHead,fontBody,deco,edge,cell)=>({name,accent,paper,ink,red,fontHead,fontBody,deco,edge,cell});
 const THEMES={
  laut:TH('Laut Tenang','#1d5c63','#ffffff','#222222','#d12a2a','Montserrat','Poppins','none','lurus','polos'),
@@ -506,8 +526,8 @@ const pasaran=(y,m,d)=>PASARAN[(((Date.UTC(y,m,d)-Date.UTC(1945,7,17))/864e5)%5+
 function dims(){if(S.size==='custom')return[Math.min(700,Math.max(80,+S.cw||300)),Math.min(1000,Math.max(80,+S.ch||450))];return S.size.split('x').map(Number)}
 const isPoster=l=>l==='poster'||/^p[A-Z]/.test(l);
 /* mode grid rapi: dipakai bila jumlah lembar diubah dari bawaan template, atau kolase diaktifkan */
-function useGrid(){const l=S.layout,sh=S.sheets;return !!KOLASE[S.kolase]||sh==='3'||sh==='6'||(sh==='1'&&!isPoster(l))||(sh==='13'&&(isPoster(l)||l==='dua'||l==='tiga'))}
-function slotCount(pg){if(!pg)return 1;if(useGrid())return KOLASE[S.kolase]?.cells.length||1;if(pg.key==='cover')return 1;return S.layout==='pKolase'?5:['kolase','film'].includes(S.layout)?3:1}
+function useGrid(){const l=S.layout,sh=S.sheets;return !!kol()||sh==='3'||sh==='6'||(sh==='1'&&!isPoster(l))||(sh==='13'&&(isPoster(l)||l==='dua'||l==='tiga'))}
+function slotCount(pg){if(!pg)return 1;if(useGrid())return kol()?.cells.length||1;if(pg.key==='cover')return 1;return S.layout==='pKolase'?5:['kolase','film'].includes(S.layout)?3:1}
 const slotsOf=pg=>[...Array(slotCount(pg)).keys()].map(i=>i?'#'+(i+1):'');
 function pages(){const l=S.layout,p=[];
  if(S.sheets!=='auto'){const c=+S.sheets;if(c===1)return[{key:'poster',name:'1 lembar setahun',months:[...Array(12).keys()]}];
@@ -843,9 +863,15 @@ const KOLASE={
  s12:K('12 persegi',4,3,grd(4,3,1,1))};
 /* kotak terbesar berbentuk sama dengan pola, di tengah area */
 const fit=(box,k)=>{const q=Math.min(box.w/k.w,box.h/k.h);return{x:box.x+(box.w-k.w*q)/2,y:box.y+(box.h-k.h*q)/2,w:k.w*q,h:k.h*q,q}};
-function collage(P,pg,ph,box,opt){const k=KOLASE[S.kolase]||KOLASE.h1,ctx=P.ctx,s=P.s,X=v=>(v+P.b)*s,[W,H]=dims(),u=Math.min(W,H),g=u*.012,F=fit(box,k),base=pg.months[0]??0;
- k.cells.forEach(([cx,cy,cw,ch],i)=>{const x=F.x+cx*F.q+g/2,y=F.y+cy*F.q+g/2,w=cw*F.q-g,hh=ch*F.q-g,sl=i?'#'+(i+1):'',src=i?S.photos[pg.key+sl]:ph;
-  ctx.save();ctx.beginPath();ctx.roundRect(X(x),X(y),w*s,hh*s,u*.014*s);ctx.clip();P.photo(src,x,y,w,hh,base+i,true);ctx.restore();
+const isCustom=()=>S.kolase==='custom'&&S.custom.length>0;
+const kol=()=>isCustom()?{n:`bebas ${S.custom.length} foto`,cells:S.custom,custom:true}:KOLASE[S.kolase];
+function collage(P,pg,ph,box,opt){const k=kol()||KOLASE.h1,ctx=P.ctx,s=P.s,X=v=>(v+P.b)*s,[W,H]=dims(),u=Math.min(W,H),g=u*.012,F=k.custom?null:fit(box,k),base=pg.months[0]??0;
+ const G=g*(k.custom?+S.gap:1);
+ k.cells.forEach((c,i)=>{let x,y,w,hh;
+  if(k.custom){const l=c.x>.002?G/2:0,t=c.y>.002?G/2:0,r=c.x+c.w<.998?G/2:0,d=c.y+c.h<.998?G/2:0;x=box.x+c.x*box.w+l;y=box.y+c.y*box.h+t;w=c.w*box.w-l-r;hh=c.h*box.h-t-d}
+  else{const[cx,cy,cw,ch]=c;x=F.x+cx*F.q+g/2;y=F.y+cy*F.q+g/2;w=cw*F.q-g;hh=ch*F.q-g}
+  const rad=k.custom&&(S.full||!+S.gap)?0:u*.014,sl=i?'#'+(i+1):'',src=i?S.photos[pg.key+sl]:ph;
+  ctx.save();ctx.beginPath();ctx.roundRect(X(x),X(y),w*s,hh*s,rad*s);ctx.clip();P.photo(src,x,y,w,hh,base+i,true);ctx.restore();
   if(opt.hit)hits[hits.length-1].slot=sl;
   if(opt.preview&&i&&!src?.src)P.text('+ Foto',x+w/2,y+hh/2,Math.min(w*.16,u*.03),{w:600,a:'center',c:'#ffffff'})})}
 /* gambar kecil tiap pola untuk tombol pilihan */
@@ -853,11 +879,16 @@ function kolaseButtons(){const box=(k)=>{if(!k)return'<svg viewBox="0 0 44 44"><
  $('kolase').replaceChildren(...[['',null],...Object.entries(KOLASE)].map(([key,k])=>{const b=document.createElement('button');b.type='button';b.dataset.k2=key;b.innerHTML=box(k);const t=document.createElement('span');t.textContent=k?k.n:'Asli template';b.append(t);
   b.onclick=()=>{S.kolase=key;slot='';changed()};return b}))}
 
+/* area foto untuk kolase bebas, dalam mm */
+function photoArea(){const[W,H]=dims(),b=+S.bleed,safe=Math.max(3,+S.safe),bd=Math.max(10,+S.bind),A={x:safe,y:safe+bd,w:W-2*safe,h:H-2*safe-bd},f=Math.min(.65,Math.max(.2,+S.areaH||.45));
+ if(W>H){const w=A.w*f;return S.full?{x:-b,y:-b,w:A.x+w+b,h:H+2*b}:{x:A.x,y:A.y,w,h:A.h}}
+ const hh=A.h*f;return S.full?{x:-b,y:-b,w:W+2*b,h:A.y+hh+b}:{x:A.x,y:A.y,w:A.w,h:hh}}
 function gridLayout(P,pg,ph,opt){const[W,H]=dims(),safe=Math.max(3,+S.safe),bd=Math.max(10,+S.bind),A={x:safe,y:safe+bd,w:W-2*safe,h:H-2*safe-bd},u=Math.min(W,H),land=W>H,n=pg.months.length,head={f:S.fontHead,w:800},gap=u*.02;
- const k=KOLASE[S.kolase]||KOLASE.h1,max=(land?{1:.5,2:.45,4:.4,12:.34}:{1:.5,2:.45,4:.4,12:.32})[n]||.4;
- let box;if(land){const w=Math.max(A.w*.3,Math.min(A.w*max,A.h*k.w/k.h));box={x:A.x,y:A.y,w,h:A.h}}else{const hh=Math.max(A.h*.22,Math.min(A.h*max,A.w*k.h/k.w));box={x:A.x,y:A.y,w:A.w,h:hh}}
+ let box;if(isCustom())box=photoArea();else{ const k=kol()||KOLASE.h1,max=(land?{1:.5,2:.45,4:.4,12:.34}:{1:.5,2:.45,4:.4,12:.32})[n]||.4;
+ if(land){const w=Math.max(A.w*.3,Math.min(A.w*max,A.h*k.w/k.h));box={x:A.x,y:A.y,w,h:A.h}}else{const hh=Math.max(A.h*.22,Math.min(A.h*max,A.w*k.h/k.w));box={x:A.x,y:A.y,w:A.w,h:hh}}
+}
  collage(P,pg,ph,box,opt);
- const C=land?{x:box.x+box.w+gap,y:A.y,w:A.w-box.w-gap,h:A.h}:{x:A.x,y:box.y+box.h+gap,w:A.w,h:A.h-box.h-gap};
+ const C=land?{x:box.x+box.w+gap,y:A.y,w:A.x+A.w-box.x-box.w-gap,h:A.h}:{x:A.x,y:box.y+box.h+gap,w:A.w,h:A.y+A.h-box.y-box.h-gap};
  if(n===1){const m=pg.months[0];if(S.size==='210x150')deskBlock(P,m,C,{hit:opt.hit});else monthBlock(P,m,C,ph,{hit:opt.hit});return}
  const bh=Math.min(u*.075,C.h*.1),th=Math.min(C.h*.075,C.w*.09),first=pg.months[0],last=pg.months[n-1];
  P.text(n===12?`KALENDER ${YEAR}`:`${BULAN[first]} – ${BULAN[last]} ${YEAR}`,C.x,C.y+th*.8,th*.75,{...head,c:S.accent,max:C.w});
@@ -879,7 +910,7 @@ function draw(ctx,pg,s,b,opt={}){
  P.rect(-b,-b,W+2*b,H+2*b,S.paper);
  ctx.save();ctx.translate(b*s,b*s);paperDeco(ctx,W*s,H*s);ctx.restore();
  if(pg.key==='cover'){
-  const ph_h=H*.72;if(KOLASE[S.kolase])collage(P,pg,ph,{x:safe,y:safe+bind,w:A.w,h:ph_h-safe-bind-u*.02},opt);else P.photo(ph,-b,-b,W+2*b,ph_h+b,0);
+  const ph_h=H*.72;if(kol())collage(P,pg,ph,{x:safe,y:safe+bind,w:A.w,h:ph_h-safe-bind-u*.02},opt);else P.photo(ph,-b,-b,W+2*b,ph_h+b,0);
   P.rect(-b,ph_h,W+2*b,H-ph_h+b,S.accent);
   const by=ph_h+(H-ph_h)*.08,bh=H-safe-by;
   P.text(String(YEAR),W/2,by+bh*.4,Math.min(bh*.48,W*.24),{...head,a:'center',c:'#ffffff'});
@@ -953,7 +984,8 @@ function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
 })}
 function photoInfo(pg){const list=slotsOf(pg);if(!list.includes(slot))slot='';$('slotWrap').style.display=list.length>1?'':'none';
  $('slot').replaceChildren(...list.map((v,i)=>new Option(`Foto ${i+1}`,v)));$('slot').value=slot;
- for(const b of $('kolase').children)b.setAttribute('aria-pressed',b.dataset.k2===(KOLASE[S.kolase]?S.kolase:''));
+ for(const b of $('kolase').children)b.setAttribute('aria-pressed',b.dataset.k2===(KOLASE[S.kolase]?S.kolase:S.kolase==='custom'?'-':''));
+ $('bebas').setAttribute('aria-pressed',isCustom());$('custom2').hidden=!isCustom();board();
  if(dmPage!==pg.key){dmPage=pg.key;if(!pg.months.includes(dm)){dm=pg.months[0]??0;dayGrid()}}
  $('gridNote').textContent=useGrid()?'Tampilan memakai susunan kolase rapi; warna, font, dan hiasan template tetap.':'';
  document.querySelector('[data-k=cover]').disabled=S.sheets!=='auto';
@@ -978,18 +1010,30 @@ function pageCanvas(pg,dpi){const [W,H]=dims(),b=+S.bleed,s=dpi/25.4,cv=document
 async function makePDF(list){await loadOutlineFonts([S.fontHead,S.fontBody]);const [W,H]=dims();
  return vectorPDF({list,W,H,bleed:+S.bleed,marks:S.marks,cmyk:S.color==='cmyk',draw,progress:i=>status(`Membuat halaman ${i+1} dari ${list.length}…`)})}
 let busy=false;
-async function run(fn){if(busy)return;busy=true;const bs=['pdfAll','pdfOne','aiOne','save'].map($);bs.forEach(x=>x.disabled=true);
+async function run(fn){if(busy)return;busy=true;const bs=['pdfAll','pdfOne','aiOne','pack','save'].map($);bs.forEach(x=>x.disabled=true);
  try{status('Menyiapkan…');await fontsReady();await fn();status(S.sample&&pages().some(p=>!S.photos[p.key]?.src)?'Selesai. Halaman tanpa foto masih memakai contoh ilustrasi bertanda CONTOH.':'Selesai.')}catch(e){status(e.code==='declined'?'Unduhan dibatalkan.':'Gagal: '+(e.message||e.code))}
  busy=false;bs.forEach(x=>x.disabled=false)}
 const slug=()=>{const [W,H]=dims();return `kalender-2027-${W}x${H}mm`};
 $('pdfAll').onclick=()=>run(async()=>saveFile(slug()+`-${S.color}.pdf`,await makePDF(pages())));
 $('pdfOne').onclick=()=>run(async()=>saveFile(slug()+`-hal${page+1}-${S.color}.pdf`,await makePDF([pages()[page]])));
 $('aiOne').onclick=()=>run(async()=>saveFile(slug()+`-hal${page+1}.ai`,await makePDF([pages()[page]])));
+/* ZIP tanpa kompresi (isi PDF sudah padat) */
+const CRC=[...Array(256)].map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+async function zip(files){const parts=[],dir=[];let at=0;const head=(sig,len)=>{const v=new DataView(new ArrayBuffer(len));v.setUint32(0,sig,true);return v};
+ for(const[name,blob]of files){const data=new Uint8Array(await blob.arrayBuffer()),nm=new TextEncoder().encode(name);let c=~0;for(const x of data)c=CRC[(c^x)&255]^(c>>>8);c=~c>>>0;
+  const l=head(0x04034b50,30);l.setUint16(4,20,true);l.setUint16(12,33,true);l.setUint32(14,c,true);l.setUint32(18,data.length,true);l.setUint32(22,data.length,true);l.setUint16(26,nm.length,true);
+  const d=head(0x02014b50,46);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(14,33,true);d.setUint32(16,c,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,nm.length,true);d.setUint32(42,at,true);
+  parts.push(l,nm,data);dir.push(d,nm);at+=30+nm.length+data.length}
+ const size=dir.reduce((a,x)=>a+x.byteLength,0),e=head(0x06054b50,22);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,at,true);
+ return new Blob([...parts,...dir,e],{type:'application/zip'})}
+$('pack').onclick=()=>run(async()=>{const list=pages(),files=[[slug()+`-${S.color}.pdf`,await makePDF(list)]];
+ for(const[i,pg]of list.entries())files.push([`ai/${String(i+1).padStart(2,'0')}-${pg.key}.ai`,await makePDF([pg])]);
+ await saveFile(slug()+'-paket.zip',await zip(files))});
 $('save').onclick=()=>run(()=>saveFile('proyek-kalender-2027.json',new Blob([JSON.stringify(S)],{type:'application/json'})));
 
 /* ---------- kontrol ---------- */
 for(const k of['fontHead','fontBody'])document.querySelector(`[data-k=${k}]`).replaceChildren(...FONTS.map(f=>new Option(f,f)));
-document.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('input',()=>{S[e.dataset.k]=e.type==='checkbox'?e.checked:e.type==='number'?+e.value:e.value;changed();if(/font/.test(e.dataset.k))fontsReady().then(render)}));
+document.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('input',()=>{S[e.dataset.k]=e.type==='checkbox'?e.checked:(e.type==='number'||e.type==='range')?+e.value:e.value;changed();if(/font/.test(e.dataset.k))fontsReady().then(render)}));
 $('hol').oninput=e=>{S.hol=e.target.value;changed()};
 $('resetHol').onclick=()=>{S.hol=RESMI;syncForm();changed()};
 const read=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
@@ -1102,8 +1146,40 @@ $('oFile').onclick=async()=>{try{await saveFile('desain-kalender-2027.json',new 
 $('oSend').onclick=e=>{const name=$('oName').value.trim(),wa=$('oWa').value.replace(/[^0-9]/g,''),addr=$('oAddr').value.trim(),ship=opt()==='cetak',toko=String(CFG.waNumber||'').replace(/[^0-9]/g,'').replace(/^0/,'62');
  const bad=!name?'Isi nama Anda.':!/^(0|62)8\d{7,12}$/.test(wa)?'Nomor WhatsApp belum benar (contoh 08123456789).':ship&&addr.length<15?'Isi alamat pengiriman lengkap.':toko.length<9?'Nomor WhatsApp toko belum diatur (file config.js).':'';
  $('oMsg').textContent=bad;if(bad){e.preventDefault();return}
- const [W,H]=dims(),lines=['Halo, saya mau pesan Kalender 2027.',`Pilihan: ${ship?'Kalender jadi, diantar':'File desain saya (unduh sendiri)'}`,`Nama: ${name}`,`WhatsApp: ${wa}`,...(ship?[`Alamat: ${addr}`,`Jumlah: ${Math.max(1,+$('oQty').value||1)}`]:[]),`Template: ${THEMES[S.theme]?.name||'-'}, ${S.layout}, ${W}x${H} mm, ${pages().length} lembar${KOLASE[S.kolase]?`, kolase ${KOLASE[S.kolase].n}`:''}`,'File desain saya lampirkan di chat ini.'];
+ const [W,H]=dims(),lines=['Halo, saya mau pesan Kalender 2027.',`Pilihan: ${ship?'Kalender jadi, diantar':'File desain saya (unduh sendiri)'}`,`Nama: ${name}`,`WhatsApp: ${wa}`,...(ship?[`Alamat: ${addr}`,`Jumlah: ${Math.max(1,+$('oQty').value||1)}`]:[]),`Template: ${THEMES[S.theme]?.name||'-'}, ${S.layout}, ${W}x${H} mm, ${pages().length} lembar${kol()?`, kolase ${kol().n}`:''}`,'File desain saya lampirkan di chat ini.'];
  $('oSend').href=`https://wa.me/${toko}?text=${encodeURIComponent(lines.join('\n'))}`};
+/* ---------- kolase bebas ---------- */
+const AR={h:1.5,v:2/3,s:1};
+const slotName=i=>i?'#'+(i+1):'';
+let drag=null;
+/* susun baris demi baris sehingga seluruh area terisi tanpa celah */
+function justify(types){const box=photoArea(),R=box.w/box.h,list=types.map(t=>AR[t]),n=list.length;let best=null;
+ for(let r=1;r<=n;r++){const total=list.reduce((a,v)=>a+v,0),rows=[];let row=[],sum=0,done=0;
+  list.forEach((v,i)=>{row.push(i);sum+=v;done+=v;const left=r-rows.length-1;if(left>0&&(done>=total*(rows.length+1)/r-v/2||n-i-1<=left)){rows.push([row,sum]);row=[];sum=0}});if(row.length)rows.push([row,sum]);
+  const hs=rows.map(([,s])=>R/s),H=hs.reduce((a,v)=>a+v,0),score=Math.abs(Math.log(H));if(!best||score<best.score)best={rows,hs,H,score}}
+ const out=[];let y=0;best.rows.forEach(([ids,sum],j)=>{const hh=best.hs[j]/best.H;let x=0;for(const i of ids){const w=list[i]/sum;out[i]={x,y,w,h:hh}; x+=w}y+=hh});return out}
+function setFrames(f){S.custom=f.slice(0,12);S.kolase='custom';changed()}
+function board(){const el=$('board');if(drag||!isCustom())return;const box=photoArea();el.style.aspectRatio=box.w+'/'+box.h;el.style.maxWidth=Math.min(300,360*box.w/box.h)+'px';
+ const key=cur().key;el.replaceChildren(...S.custom.map((f,i)=>{const d=document.createElement('div'),sl=slotName(i),src=S.photos[key+sl]?.src;d.textContent=i+1;if(slot===sl)d.className='on';if(src)d.style.backgroundImage=`url("${src}")`;place(d,f);
+  const grip=document.createElement('i');d.append(grip);d.onpointerdown=e=>{e.preventDefault();slot=sl;[...el.children].forEach(c=>c.classList.toggle('on',c===d));drag={f,d,size:e.target===grip,x:e.clientX,y:e.clientY,o:{...f}};d.setPointerCapture(e.pointerId)};
+  d.onpointermove=e=>{if(!drag||drag.d!==d)return;const r=el.getBoundingClientRect(),snap=v=>Math.round(v*24)/24,dx=(e.clientX-drag.x)/r.width,dy=(e.clientY-drag.y)/r.height,o=drag.o;
+   if(drag.size){f.w=Math.min(1-o.x,Math.max(1/8,snap(o.x+o.w+dx)-o.x));f.h=Math.min(1-o.y,Math.max(1/8,snap(o.y+o.h+dy)-o.y))}else{f.x=Math.min(1-o.w,Math.max(0,snap(o.x+dx)));f.y=Math.min(1-o.h,Math.max(0,snap(o.y+dy)))}place(d,f);render()};
+  d.onpointerup=d.onpointercancel=()=>{drag=null;changed()};return d}))}
+function place(d,f){Object.assign(d.style,{left:f.x*100+'%',top:f.y*100+'%',width:f.w*100+'%',height:f.h*100+'%'})}
+$('bebas').onclick=()=>{if(isCustom())return;const k=KOLASE[S.kolase];slot='';S.kolase='custom';
+ setFrames(k?k.cells.map(([x,y,w,h])=>({x:x/k.w,y:y/k.h,w:w/k.w,h:h/k.h})):justify(['h','v']))};
+$('fill').onclick=()=>{const t=[];for(const[id,c]of[['nH','h'],['nV','v'],['nS','s']])for(let i=0;i<Math.min(12,+$(id).value||0);i++)t.push(c);
+ if(!t.length)return;const mix=[];for(const c of t.slice(0,12))mix.push(c);mix.sort((a,b)=>0);
+ /* selang-seling supaya campurannya merata */
+ const by={h:[],v:[],s:[]};mix.forEach(c=>by[c].push(c));const out=[];while(out.length<mix.length)for(const c of['h','v','s'])if(by[c].length)out.push(by[c].pop());slot='';setFrames(justify(out))};
+for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>{if(S.custom.length>=12)return;const box=photoArea(),R=box.w/box.h,w=.4,h=Math.min(.9,w*R/AR[b.dataset.add]),ww=h*AR[b.dataset.add]/R,n=S.custom.length;
+ slot=slotName(n);setFrames([...S.custom,{x:Math.min(1-ww,(n%4)*.12),y:Math.min(1-h,(n%4)*.12),w:ww,h}])};
+$('delFrame').onclick=()=>{if(S.custom.length<2)return;const i=slot?+slot.slice(1)-1:0;
+ /* foto bingkai sesudahnya ikut bergeser */
+ for(const key of['cover','poster',...[...Array(12).keys()].map(m=>'m'+m)])for(let j=i;j<S.custom.length;j++){const next=j+1<S.custom.length?S.photos[key+slotName(j+1)]:null;if(next)S.photos[key+slotName(j)]=next;else delete S.photos[key+slotName(j)]}
+ slot='';setFrames(S.custom.filter((_,j)=>j!==i))};
+$('slot').addEventListener('change',()=>board());
+
 kolaseButtons();syncForm();render();thumbs();
 (async()=>{try{const d=await idb('readonly');if(d){S={...structuredClone(DEF),...d};if(!FONTS.includes(S.fontHead))S.fontHead='Montserrat';if(!FONTS.includes(S.fontBody))S.fontBody='Poppins';S.bind=Math.max(10,+S.bind||12);syncForm()}}catch(e){}await fontsReady();
  const t=location.hash.match(/^#t-(\w+)$/)?.[1];if(t&&THEMES[t]){const{name,...v}=THEMES[t];Object.assign(S,v,{theme:t,layout:LAYOUT_OF[t]});applySize(t);page=pages()[0].key==='cover'?1:0;history.replaceState(null,'',location.pathname);syncForm();changed()}
