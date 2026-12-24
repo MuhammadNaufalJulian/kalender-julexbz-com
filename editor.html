@@ -108,6 +108,8 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 #board div{position:absolute;box-sizing:border-box;background:#5b8f9566 center/cover;border:2px solid #1d5c63;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;cursor:move;touch-action:none}
 #board div.on{border-color:#e8457c;border-width:3px;z-index:2}
 #board i{position:absolute;right:-12px;bottom:-12px;width:28px;height:28px;border-radius:50%;background:#e8457c;border:3px solid #fff;cursor:nwse-resize;touch-action:none}
+#dlBtn{position:absolute;left:12px;bottom:12px;background:#e8457c;border-color:#e8457c;color:#fff;font-weight:700;border-radius:99px;padding:8px 16px;box-shadow:0 3px 12px #0004}
+#udlg .pri{width:100%}
 </style>
 </head>
 <body>
@@ -248,8 +250,8 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <details open><summary>6. Pesan kalender</summary>
 <small>Sudah selesai mendesain? Pilih mau terima file desainnya, atau kalender jadi diantar ke rumah.</small>
 <button class="pri" id="order">Pesan kalender saya →</button>
-<div id="shop" hidden>
-<label><b>Ekspor (mode toko)</b></label>
+<div id="shop">
+<label><b>Pengaturan unduhan</b></label>
 <div class="row">
 <div><label>Bleed (mm)</label><input type="number" data-k="bleed" min="0" max="10"></div>
 <div><label>Margin aman (mm)</label><input type="number" data-k="safe" min="3" max="40"></div>
@@ -277,7 +279,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 
 <main>
 <nav><button id="prev" aria-label="Sebelumnya">‹</button><select id="page" style="width:auto"></select><button id="next" aria-label="Berikutnya">›</button></nav>
-<div class="stagewrap"><div id="stage"><canvas id="view"></canvas></div><button id="zoomBtn">🔍 Perbesar</button></div>
+<div class="stagewrap"><div id="stage"><canvas id="view"></canvas></div><button id="zoomBtn">🔍 Perbesar</button><button id="dlBtn">⬇ Unduh gratis</button></div>
 </main>
 <div id="tabs" role="tablist"></div>
 </div>
@@ -295,10 +297,19 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <button id="dNo" style="width:100%;margin-top:8px">Tutup</button>
 </dialog>
 
+<dialog id="udlg">
+<b tabindex="-1" autofocus>Unduh kalender (gratis)</b>
+<button type="button" class="pri" id="uPdf">📄 PDF, semua lembar (siap cetak)</button>
+<button type="button" class="pri" id="uZip">🗂️ ZIP: PDF + file AI tiap lembar</button>
+<button type="button" class="pri" id="uJpg">🖼️ Gambar JPG (lihat dan bagikan di HP)</button>
+<small>PDF untuk dicetak, ZIP untuk percetakan yang mau mengedit. File masuk ke folder Unduhan.</small>
+<div id="uMsg" role="status" style="margin-top:8px;font-weight:600"></div>
+<button type="button" id="uNo" style="width:100%;margin-top:8px">Tutup</button>
+</dialog>
 <dialog id="odlg">
-<b tabindex="-1" autofocus>Pesan kalender</b>
-<label class="chk"><input type="radio" name="opt" value="file" checked> Unduh desain saya sendiri (bayar, file dikirim via WhatsApp)</label>
-<label class="chk"><input type="radio" name="opt" value="cetak"> Beli kalender jadi, diantar ke rumah</label>
+<b tabindex="-1" autofocus>Pesan kalender jadi</b>
+<input type="radio" name="opt" value="cetak" checked hidden>
+<small>Kalender dicetak lalu diantar ke rumah. Mau file-nya saja? Tutup, lalu tekan "Unduh gratis".</small>
 <label>Nama</label><input id="oName" autocomplete="name">
 <label>Nomor WhatsApp</label><input id="oWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
 <div id="oShip"><label>Alamat lengkap (jalan, RT/RW, kecamatan, kota, kode pos)</label><textarea id="oAddr" rows="3" autocomplete="street-address"></textarea>
@@ -306,7 +317,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <small>Harga dan ongkos kirim akan dikonfirmasi lewat WhatsApp sebelum Anda membayar.</small>
 <div id="oMsg" role="alert" style="margin-top:8px;font-weight:600"></div>
 <button class="pri" id="oFile">1. Simpan file desain saya</button>
-<button type="button" id="oView" style="width:100%;margin-top:8px">🖼️ Simpan gambar pratinjau (bisa dibuka di HP)</button>
+<button type="button" id="oView" style="width:100%;margin-top:8px">🖼️ Simpan gambar (bisa dibuka di HP)</button>
 <a id="oSend" class="pri" target="_blank" rel="noopener">2. Kirim pesanan ke WhatsApp</a>
 <small>Lampirkan file desain (.kalender) dari langkah 1 di chat WhatsApp. File ini untuk kami proses, tidak perlu dibuka.</small>
 <button id="oNo" style="width:100%;margin-top:8px">Tutup</button>
@@ -1086,7 +1097,7 @@ function syncForm(){document.querySelectorAll('[data-k]').forEach(e=>{if(e.type=
 
 /* ---------- unduh ---------- */
 let dl=null;try{window.claude?.use?.('downloads').then(d=>dl=d)}catch(e){}
-const status=t=>$('status').textContent=t;
+const status=t=>{$('status').textContent=t;$('uMsg').textContent=t};
 async function saveFile(name,blob){
  if(window.claude?.use){if(!dl)dl=await window.claude.use('downloads');if(!dl)throw new Error('Unduhan tidak tersedia di tampilan ini. Gunakan file HTML-nya di komputer.');await dl.save({filename:name,data:blob});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
@@ -1097,7 +1108,7 @@ function pageCanvas(pg,dpi){const [W,H]=dims(),b=+S.bleed,s=dpi/25.4,cv=document
 async function makePDF(list){await loadOutlineFonts([S.fontHead,S.fontBody]);const [W,H]=dims();
  return vectorPDF({list,W,H,bleed:+S.bleed,marks:S.marks,cmyk:S.color==='cmyk',draw,progress:i=>status(`Membuat halaman ${i+1} dari ${list.length}…`)})}
 let busy=false;
-async function run(fn){if(busy)return;busy=true;const bs=['pdfAll','pdfOne','aiOne','pack','save'].map($);bs.forEach(x=>x.disabled=true);
+async function run(fn){if(busy)return;busy=true;const bs=['pdfAll','pdfOne','aiOne','pack','save','uPdf','uZip','uJpg'].map($);bs.forEach(x=>x.disabled=true);
  try{status('Menyiapkan…');await fontsReady();await fn();status(S.sample&&pages().some(p=>!S.photos[p.key]?.src)?'Selesai. Halaman tanpa foto masih memakai contoh ilustrasi bertanda CONTOH.':'Selesai.')}catch(e){status(e.code==='declined'?'Unduhan dibatalkan.':'Gagal: '+(e.message||e.code))}
  busy=false;bs.forEach(x=>x.disabled=false)}
 const slug=()=>{const [W,H]=dims();return `kalender-2027-${W}x${H}mm`};
@@ -1225,23 +1236,23 @@ const allFonts=()=>Promise.race([Promise.all(FONTS.flatMap(f=>[400,700].map(w=>d
 
 /* pemesanan */
 const CFG=window.CONFIG||{};
-$('shop').hidden=location.hash!=='#studio';
-addEventListener('hashchange',()=>{$('shop').hidden=location.hash!=='#studio'});
 const opt=()=>document.querySelector('[name=opt]:checked').value;
 document.querySelectorAll('[name=opt]').forEach(r=>r.onchange=()=>{$('oShip').style.display=opt()==='cetak'?'':'none'});
 $('order').onclick=()=>{$('oMsg').textContent='';$('oShip').style.display=opt()==='cetak'?'':'none';$('odlg').showModal()};
 $('oNo').onclick=()=>$('odlg').close();
-/* satu gambar JPG berisi semua lembar: resolusi layar dan bertanda air, bukan untuk dicetak */
+/* satu gambar JPG berisi semua lembar, resolusi layar */
 async function previewImage(){await fontsReady();const list=pages(),[W,H]=dims(),n=list.length,cols=n===1?1:n<=4?2:n<=9?3:4,tw=n===1?900:Math.round(1600/cols),th=Math.round(tw*H/W),gap=16;
  const paint_=()=>list.map(pg=>{const c=document.createElement('canvas');c.width=tw;c.height=th;draw(c.getContext('2d'),pg,tw/W,0);return c});
  paint_();await Promise.all([...imgs.values()].map(i=>i.decode().catch(()=>{})));
  const cards=paint_(),out=document.createElement('canvas'),rows=Math.ceil(n/cols);out.width=cols*tw+(cols+1)*gap;out.height=rows*th+(rows+1)*gap;
  const g=out.getContext('2d');g.fillStyle='#d9dce1';g.fillRect(0,0,out.width,out.height);
- cards.forEach((c,i)=>{const x=gap+(i%cols)*(tw+gap),y=gap+Math.floor(i/cols)*(th+gap);g.drawImage(c,x,y);g.save();g.beginPath();g.rect(x,y,tw,th);g.clip();g.translate(x+tw/2,y+th/2);g.rotate(-Math.PI/6);
-  g.font=`800 ${tw*.11}px sans-serif`;g.textAlign='center';g.fillStyle='#ffffff99';g.strokeStyle='#00000055';g.lineWidth=2;for(const k of[-1,0,1]){g.strokeText('PRATINJAU',0,k*th*.3);g.fillText('PRATINJAU',0,k*th*.3)}g.restore()});
+ cards.forEach((c,i)=>g.drawImage(c,gap+(i%cols)*(tw+gap),gap+Math.floor(i/cols)*(th+gap)));
  return new Promise(r=>out.toBlob(r,'image/jpeg',.85))}
 $('oView').onclick=async()=>{const b=$('oView');b.disabled=true;$('oMsg').textContent='Menyiapkan gambar…';
- try{await saveFile('pratinjau-kalender-2027.jpg',await previewImage());$('oMsg').textContent='Gambar pratinjau tersimpan di folder Unduhan atau Galeri.'}catch(e){$('oMsg').textContent='Gambar belum tersimpan, coba lagi.'}b.disabled=false};
+ try{await saveFile('kalender-2027.jpg',await previewImage());$('oMsg').textContent='Gambar tersimpan di folder Unduhan atau Galeri.'}catch(e){$('oMsg').textContent='Gambar belum tersimpan, coba lagi.'}b.disabled=false};
+$('dlBtn').onclick=()=>{$('uMsg').textContent='';$('udlg').showModal()};$('uNo').onclick=()=>$('udlg').close();
+$('uPdf').onclick=()=>$('pdfAll').onclick();$('uZip').onclick=()=>$('pack').onclick();
+$('uJpg').onclick=()=>run(async()=>saveFile('kalender-2027.jpg',await previewImage()));
 $('oFile').onclick=async()=>{try{await saveFile('desain-kalender-2027.kalender',new Blob([JSON.stringify(S)],{type:'application/octet-stream'}));$('oMsg').textContent='File desain tersimpan di folder Unduhan.'}catch(e){$('oMsg').textContent='File belum tersimpan.'}};
 $('oSend').onclick=e=>{const name=$('oName').value.trim(),wa=$('oWa').value.replace(/[^0-9]/g,''),addr=$('oAddr').value.trim(),ship=opt()==='cetak',toko=String(CFG.waNumber||'').replace(/[^0-9]/g,'').replace(/^0/,'62');
  const bad=!name?'Isi nama Anda.':!/^(0|62)8\d{7,12}$/.test(wa)?'Nomor WhatsApp belum benar (contoh 08123456789).':ship&&addr.length<15?'Isi alamat pengiriman lengkap.':toko.length<9?'Nomor WhatsApp toko belum diatur (file config.js).':'';
