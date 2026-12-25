@@ -122,6 +122,11 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 .more::after{content:'▾';float:right}.more[aria-expanded=true]::after{content:'▴'}
 #advBox button{width:100%;margin-top:6px}
 @media (min-width:801px){aside summary{padding:6px 0;font-size:15px}}
+#wiz{width:min(440px,94vw);max-height:90vh;overflow:auto}
+#wKind{display:grid;gap:6px;margin-top:10px}
+#wKind button{text-align:left}#wKind small{margin:0}
+#wKind button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+#wTitle{outline:none}
 </style>
 </head>
 <body>
@@ -135,7 +140,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <label>Lanjut edit:</label>
 <div class="next"><button type="button" data-go="3">🖼️ Pasang foto</button><button type="button" data-go="1">🎂 Tambah momen</button><button type="button" data-go="4">✨ Teks &amp; hiasan</button><button type="button" class="pri" id="goDl">⬇ Unduh gratis</button></div>
 </div>
-<div id="gallery"><small>Ketuk salah satu model. Pilih juga jumlah lembarnya.</small><div id="lembar" class="chips" aria-label="Jumlah lembar"></div><div id="cats"></div><div id="themes"></div></div>
+<div id="gallery"><button type="button" class="pri" data-wiz="baru">⚡ Buat cepat: perusahaan, keluarga, instansi</button><small>Ketuk salah satu model. Pilih juga jumlah lembarnya.</small><div id="lembar" class="chips" aria-label="Jumlah lembar"></div><div id="cats"></div><div id="themes"></div></div>
 </details>
 
 <details><summary>🎂 Momen spesial: ulang tahun dll.</summary>
@@ -146,6 +151,9 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <small id="daysNote">Merah muda = ada momen, garis oranye = ada libur atau acara. Ketuk untuk mengubah atau menghapus.</small>
 <button class="pri" id="addMom">+ Tambah momen</button>
 <div id="momList"></div>
+<button type="button" class="pri" data-wiz="tambah">⚡ Isi otomatis dari daftar nama</button>
+<label>Upload foto banyak sekaligus (nama file = nama orang)</label><input type="file" id="faces" accept="image/*" multiple>
+<small id="facesMsg">Contoh: Budi.jpg masuk ke Budi. Nama file "Sari 12-03.jpg" langsung membuat ulang tahun 12 Maret.</small>
 <label class="chk"><input type="checkbox" data-k="strip"> Deretan "yang merayakan bulan ini"</label>
 <label class="chk"><input type="checkbox" data-k="hero"> Jika bulan belum ada foto, pakai foto yang merayakan</label>
 <button id="demo" style="width:100%;margin-top:6px">Isi contoh momen (nama fiktif)</button>
@@ -182,6 +190,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <option value="pKolase">1 lembar: kolase 5 foto</option>
 <option value="pBulat">1 lembar: foto bulat</option>
 <option value="pPlanner">1 lembar: planner setahun</option>
+<option value="pDaftar">1 lembar: daftar ulang tahun &amp; acara</option>
 <option value="mFoto">Meja: foto di kiri</option>
 <option value="mPenuh">Meja: foto penuh</option>
 <option value="mBlok">Meja: blok warna</option>
@@ -323,6 +332,30 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 </main>
 <div id="tabs" role="tablist"></div>
 </div>
+
+<dialog id="wiz">
+<b id="wTitle" tabindex="-1" autofocus>Mau buat kalender apa?</b>
+<div id="wNew">
+<div id="wKind">
+<button type="button" data-kind="promo" aria-pressed="true"><b>🏢 Promosi perusahaan</b><small>1 lembar, untuk dibagikan</small></button>
+<button type="button" data-kind="keluarga" aria-pressed="false"><b>👨‍👩‍👧 Keluarga besar</b><small>Ulang tahun semua anggota</small></button>
+<button type="button" data-kind="instansi" aria-pressed="false"><b>🏛️ Instansi / kantor</b><small>Ulang tahun pegawai &amp; acara</small></button>
+</div>
+<label id="wNameL">Nama perusahaan</label><input id="wName" maxlength="60" placeholder="mis. julexbz.com">
+<label>Slogan / ucapan (opsional)</label><input id="wSlogan" maxlength="80" placeholder="mis. Selamat Tahun Baru 2027">
+<label>Website / alamat / telepon (opsional)</label><input id="wContact" maxlength="90" placeholder="mis. julexbz.com • WA 08xx">
+<label>Logo (opsional)</label><input type="file" id="wLogo" accept="image/*">
+<label>Foto utama (opsional): gedung, produk, atau foto bersama</label><input type="file" id="wMain" accept="image/*">
+</div>
+<label>Daftar tanggal penting, satu baris satu orang atau acara (opsional)</label>
+<textarea id="wList" rows="6" placeholder="Budi Santoso 12 Maret 1990&#10;Siti, 17/08/1995&#10;HUT Perusahaan 10 Mei&#10;(bisa tempel langsung dari Excel)"></textarea>
+<label>Atau ambil dari file .csv / .txt</label><input type="file" id="wFile" accept=".csv,.txt,text/*">
+<small id="wCheck" role="status"></small>
+<label>Foto orangnya (opsional, nama file = nama orang)</label><input type="file" id="wFaces" accept="image/*" multiple>
+<button type="button" class="pri" id="wGo">✨ Buat kalender</button>
+<button type="button" id="wNo" style="width:100%;margin-top:8px">Lewati, pilih template sendiri</button>
+<small style="text-align:center">julexbz.com • Foto dan daftar nama diproses di perangkatmu, tidak dikirim ke server.</small>
+</dialog>
 
 <dialog id="dlg">
 <b id="dTitle" tabindex="-1" autofocus></b>
@@ -470,7 +503,7 @@ Object.assign(THEMES,{
 Object.assign(LAYOUT_OF,{galeri:'bingkai',bingkaiEmas:'bingkai',kayu:'bingkai',diagSport:'diagonal',diagBiru:'diagonal',diagHutan:'diagonal',diagUngu:'diagonal',cintaSejati:'hati',mamaPapa:'hati',valentine:'hati',sinema:'film',kenangan:'film',sahabat:'film',pelangi:'keluarga',pelangiKecil:'klasik',awanBayi:'lingkaran',mimpiAwan:'lengkung',lebaran:'lengkung',ketupat:'klasik',santri:'lingkaran',salju:'klasik',natal:'bingkai',merdeka:'diagonal',kopi:'terbalik',kuliner:'terbalik',salon:'terbalik',pendidikan:'terbalik',klinik:'klasik',neon:'majalah',pasir:'majalah'});
 const SIZE_OF={};
 const variant=(k,base,name,layout,size,extra={})=>{THEMES[k]={...THEMES[base],name,...extra};LAYOUT_OF[k]=layout;SIZE_OF[k]=size};
-const SHEET=[['poster','Atas'],['pSamping','Samping'],['pTengah','Tengah'],['pBawah','Bawah'],['pLatar','Latar Foto'],['pKolase','Kolase'],['pBulat','Bulat'],['pPlanner','Planner']];
+const SHEET=[['poster','Atas'],['pSamping','Samping'],['pTengah','Tengah'],['pBawah','Bawah'],['pLatar','Latar Foto'],['pKolase','Kolase'],['pBulat','Bulat'],['pPlanner','Planner'],['pDaftar','Daftar Ultah']];
 const SHEET_STYLE=[['laut','Laut'],['bunga','Bunga'],['gelapEmas','Hitam Emas'],['pelangi','Pelangi'],['kantor','Kantor']];
 const sheetKeys=[],deskKeys=[];
 SHEET_STYLE.forEach(([base,sn],i)=>SHEET.forEach(([layout,ln])=>{const k=`s_${layout}_${base}`;variant(k,base,`${ln} ${sn}`,layout,'320x480',{edge:'lurus'});sheetKeys.push(k)}));
@@ -580,7 +613,7 @@ const isPoster=l=>l==='poster'||/^p[A-Z]/.test(l);
 /* mode grid rapi: dipakai bila jumlah lembar diubah dari bawaan template, atau kolase diaktifkan */
 function useGrid(){const sh=S.sheets;return !!kol()||['3','4','6','7'].includes(sh)||(sh==='1'&&!isPoster(S.layout))}
 /* template poster / 2-3 bulan yang dipakai per bulan memakai tata letak bulanan yang sepadan */
-const MONTHLY={poster:'klasik',pSamping:'diagonal',pTengah:'bingkai',pBawah:'terbalik',pLatar:'penuh',pKolase:'kolase',pBulat:'lingkaran',pPlanner:'agenda',dua:'klasik',tiga:'klasik'};
+const MONTHLY={poster:'klasik',pSamping:'diagonal',pTengah:'bingkai',pBawah:'terbalik',pLatar:'penuh',pKolase:'kolase',pBulat:'lingkaran',pPlanner:'agenda',pDaftar:'klasik',dua:'klasik',tiga:'klasik'};
 const effLayout=()=>(S.sheets==='12'||S.sheets==='13')&&MONTHLY[S.layout]||S.layout;
 function slotCount(pg){if(!pg)return 1;if(useGrid())return kol()?.cells.length||(['polaroid','mozaik','film'].includes(styleOf())?3:1);if(pg.key==='cover')return 1;const l=effLayout();return l==='pKolase'?5:['kolase','film'].includes(l)?3:1}
 const slotsOf=pg=>[...Array(slotCount(pg)).keys()].map(i=>i?'#'+(i+1):'');
@@ -850,6 +883,7 @@ function monthCell(P,i,x,y,w,h,o={}){const t=Math.min(h*.11,w*.11),lg=S.legend&&
 function monthGrid(P,x,y,w,h,cols,o={}){const rows=Math.ceil((o.count||12)/cols),cw=w/cols,ch=h/rows,g=Math.min(cw,ch)*.05,from=o.from||0;
  for(let j=0;j<(o.count||12);j++){const cx=x+(j%cols)*cw+g,cy=y+Math.floor(j/cols)*ch;if(o.card){P.ctx.globalAlpha=o.cardAlpha||.9;P.round(cx-g*.6,cy,cw-g*.8,ch-g,g*1.6,S.paper);P.ctx.globalAlpha=1}monthCell(P,from+j,cx,cy+(o.card?g*.6:0),cw-2*g,ch-(o.card?g*2:g*.4),o)}}
 function sheetLayout(P,pg,ph,opt){const l=S.layout;if(!/^p[A-Z]/.test(l))return false;
+ if(l==='pDaftar'){listSheet(P,ph,opt);return true}
  const ctx=P.ctx,s=P.s,b=P.b,[W,H]=dims(),safe=Math.max(3,+S.safe),bd=Math.max(10,+S.bind),A={x:safe,y:safe+bd,w:W-2*safe,h:H-2*safe-bd},u=Math.min(W,H),land=W>H,head={f:S.fontHead,w:800},X=v=>(v+b)*s,hit=opt.hit,bh=u*.075,by=H-safe-bh,cols=land?4:3;
  const year=(x,y,sz,o={})=>P.text(String(YEAR),x,y,sz,{...head,c:S.accent,...o});
  if(l==='pSamping'){const pw=W*(land?.3:.36);P.photo(ph,-b,-b,pw+b,H+2*b,0);const x=pw+safe*.7,w=W-safe-x;
@@ -885,6 +919,25 @@ function sheetLayout(P,pg,ph,opt){const l=S.layout;if(!/^p[A-Z]/.test(l))return 
     P.rect(x+cw*.04,y+rh*.94,cw*.92,.15,S.accent);if(hit)hits.push({x,y,w:cw,h:rh,key})}}
   brand(P,A.x,by,A.w,bh)}
  return true}
+/* 1 lembar: 12 bulan, tiap bulan dengan daftar nama yang merayakan */
+function listSheet(P,ph,opt){const[W,H]=dims(),b=P.b,ctx=P.ctx,safe=Math.max(3,+S.safe),bd=Math.max(10,+S.bind),A={x:safe,y:safe+bd,w:W-2*safe,h:H-2*safe-bd},u=Math.min(W,H),land=W>H,head={f:S.fontHead,w:800},cols=land?4:3,rows=12/cols;
+ const hh=u*.11,lw=P.logo(A.x,A.y,A.w*.22,hh,'left'),tx=A.x+(lw?lw+u*.02:0),tw=A.w*.68-(tx-A.x);
+ P.text(S.company,tx,A.y+hh*.46,hh*.4,{...head,c:S.accent,max:tw});P.text(S.slogan,tx,A.y+hh*.78,hh*.2,{max:tw});
+ P.text(String(YEAR),A.x+A.w,A.y+hh*.78,hh*.85,{...head,c:S.accent,a:'right'});
+ const lines=S.contact.split('\n').filter(Boolean).slice(0,2),foot=u*.035,hasPh=!!(ph&&ph.src)||S.sample,phH=hasPh?A.h*(land?.2:.17):0;
+ let y=A.y+hh+u*.012;if(phH){P.photo(ph,-b,y,W+2*b,phH,0,true);y+=phH+u*.012}
+ const g=u*.01,cw=(A.w-g*(cols-1))/cols,ch=(A.y+A.h-foot-y-g*(rows-1))/rows;
+ for(let m=0;m<12;m++){const x=A.x+(m%cols)*(cw+g),cy=y+Math.floor(m/cols)*(ch+g),pad=cw*.035,M=monthMoms(m);
+  ctx.globalAlpha=.09;P.round(x,cy,cw,ch,u*.012,S.accent);ctx.globalAlpha=1;
+  const any=S.moments.length>0,calH=any?ch*(M.length>6?.48:.56):ch-2*pad;monthCell(P,m,x+pad,cy+pad,cw-2*pad,calH,{noLegend:any,hit:opt.hit});
+  if(!any)continue;
+  const ly=cy+pad+calH+ch*.015,lh_=cy+ch-pad*.5-ly;P.rect(x+pad,ly,cw-2*pad,.25,S.accent);
+  if(!M.length)continue;
+  const two=M.length>6,nc=two?2:1,maxRows=Math.max(1,Math.floor(lh_/(u*.011))),nr=Math.min(maxRows,Math.ceil(M.length/nc)),rh=Math.min(lh_/nr,u*.02),show=Math.min(M.length,nr*nc),colW=(cw-2*pad)/nc;
+  M.slice(0,show).forEach((v,i)=>{const lx=x+pad+Math.floor(i/nr)*colW,yy=ly+(i%nr)*rh+rh*.55,r=rh*.42,t=typeOf(v),more=i===show-1&&show<M.length;
+   if(!more)P.face(v,lx+r,yy,r);
+   P.text(more?`+${M.length-show+1} lainnya`:`${+v.date.slice(8)}  ${v.name||t.l}`,lx+(more?0:r*2+rh*.2),yy+rh*.18,rh*.52,{w:600,c:S.ink,max:colW-r*2-rh*.45})})}
+ P.text(lines.join('  •  '),W/2,A.y+A.h-u*.008,u*.018,{a:'center',max:A.w})}
 /* kalender meja: ringkas dan mudah dibaca dari jarak duduk */
 function deskBlock(P,m,C,o={}){const head={f:S.fontHead,w:800},th=Math.min(C.h*.14,C.w*.13),lg=S.legend?C.h*.14:0,bh=C.h*.09;
  P.text(BULAN[m],C.x,C.y+th*.82,th*.85,{...head,c:o.head||S.accent,max:C.w*.68});P.text(String(YEAR),C.x+C.w,C.y+th*.82,th*.55,{...head,a:'right',c:o.ink||S.ink});
@@ -970,7 +1023,7 @@ function photoArea(){const[W,H]=dims(),b=+S.bleed,safe=Math.max(3,+S.safe),bd=Ma
 /* ---------- susunan banyak bulan: tiap gaya template punya bentuk foto dan kartu bulannya sendiri ---------- */
 const STYLE={klasik:'klasik',poster:'klasik',dua:'klasik',tiga:'klasik',terbalik:'bawah',pBawah:'bawah',penuh:'penuh',pLatar:'penuh',mPenuh:'penuh',lengkung:'lengkung',
  lingkaran:'oval',pBulat:'oval',mBulat:'oval',hati:'hati',diagonal:'diagonal',polaroid:'polaroid',mPolaroid:'polaroid',keluarga:'mozaik',kolase:'mozaik',pKolase:'mozaik',film:'film',
- pSamping:'samping',mBaris:'samping',mFoto:'samping',bingkai:'bingkai',pTengah:'bingkai',majalah:'majalah',pita:'pita',angka:'blok',mBlok:'blok',agenda:'kartu',pPlanner:'kartu'};
+ pSamping:'samping',mBaris:'samping',mFoto:'samping',bingkai:'bingkai',pTengah:'bingkai',majalah:'majalah',pita:'pita',angka:'blok',mBlok:'blok',agenda:'kartu',pPlanner:'kartu',pDaftar:'kartu'};
 const styleOf=()=>STYLE[S.layout]||'kartu';
 const lum=c=>{const n=parseInt(c.slice(1,7),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
 const onColor=c=>lum(c)>.62?'#1c2330':'#ffffff';
@@ -1314,6 +1367,69 @@ function thumbs(){const run=++thumbRun,todo=[];
  (function step(){if(run!==thumbRun||!todo.length)return;for(const[c,k]of todo.splice(0,3))drawThumb(c,k);setTimeout(step)})()}
 const allFonts=()=>Promise.race([Promise.all(FONTS.flatMap(f=>[400,700].map(w=>document.fonts.load(`${w} 20px "${f}"`).catch(()=>{})))),new Promise(r=>setTimeout(r,4000))]);
 
+/* isi otomatis: baca daftar nama + tanggal, cocokkan foto */
+const BLN='jan(?:uari|uary)?|feb(?:ruari|ruary)?|peb(?:ruari)?|mar(?:et|ch)?|apr(?:il)?|mei|may|jun[ie]?|jul[iy]?|agu(?:stus)?|agt|ags|aug(?:ust)?|sep(?:t|tember)?|okt(?:ober)?|oct(?:ober)?|no[vp](?:ember)?|des(?:ember)?|dec(?:ember)?';
+const blnNum=t=>{t=t.slice(0,3).toLowerCase();return{jan:1,feb:2,peb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,agt:8,ags:8,aug:8,sep:9,okt:10,oct:10,nov:11,nop:11,des:12,dec:12}[t]};
+const DATE_RE=[[/\b((?:19|20)\d\d)-(\d{1,2})-(\d{1,2})\b/,m=>[+m[3],+m[2],m[1]]],
+ [new RegExp(`\\b(\\d{1,2})[\\s\\-/.]*(${BLN})(?![a-z])\\.?(?:[\\s\\-/,.]+((?:19|20)\\d\\d|\\d\\d)(?!\\d))?`,'i'),m=>[+m[1],blnNum(m[2]),m[3]]],
+ [new RegExp(`(?<![a-z])(${BLN})(?![a-z])\\.?\\s+(\\d{1,2})(?!\\d)(?:[\\s,]+((?:19|20)\\d\\d))?`,'i'),m=>[+m[2],blnNum(m[1]),m[3]]],
+ [/(?<![\d])(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-]((?:19|20)\d\d|\d\d))?(?![\d])/,m=>[+m[1],+m[2],m[3]]]];
+function findDate(t){for(const[re,f]of DATE_RE){const m=t.match(re);if(!m)continue;const[d,mo,y]=f(m),x=new Date(YEAR,mo-1,d);
+ if(!mo||x.getMonth()!==mo-1||x.getDate()!==d)return{bad:true};
+ let since=y?+y:null;if(since!==null&&since<100)since+=since>YEAR%100?1900:2000;
+ return{date:iso(YEAR,mo-1,d),since:since&&since<YEAR?since:null,rest:t.slice(0,m.index)+'\t'+t.slice(m.index+m[0].length)}}return null}
+function parseLine(line){const t=line.replace(/["']/g,'').replace(/^\s*\d{1,4}[.)]\s+/,'').trim();if(!t)return null;const f=findDate(t);if(!f||f.bad)return{line:t};
+ const type=/nikah|anniversary/i.test(f.rest)?'nikah':/wisuda/i.test(f.rest)?'wisuda':/\bhaul\b|wafat/i.test(f.rest)?'haul':/kelahiran|lahiran/i.test(f.rest)?'lahir':/\b(hut|hari jadi|rapat|acara|gathering|launching|promo)\b/i.test(f.rest)?'spesial':'ultah';
+ const name=f.rest.replace(/ulang tahun|\bultah\b|tanggal lahir|tgl\.? lahir|\bwisuda\b|\bhaul\b|\b(per)?nikah(an)?\b|\banniversary\b/gi,' ').split(/[\t;,|]+/).map(x=>x.replace(/^[\s\-–—:=().]+|[\s\-–—:=(]+$/g,'')).filter(x=>x&&!/^\d{5,}$/.test(x)&&/[a-z]/i.test(x)).join(' ').replace(/\s+/g,' ').slice(0,60);
+ return name?{date:f.date,type,name,since:f.since}:{line:t}}
+function parseList(text){const ok=[],bad=[];for(const l of text.split(/\r?\n/)){const r=parseLine(l);if(!r)continue;if(r.date)ok.push(r);else if(!/^nama\b|tanggal/i.test(r.line))bad.push(r.line)}return{ok,bad}}
+const words=t=>t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w&&!/^(foto|pas|pak|bu|ibu|bapak|bpk|ultah|jpe?g|png)$/.test(w));
+function addMoments(list){let n=0;S.moments=S.moments.filter(m=>!m.contoh);for(const r of list)if(!S.moments.some(m=>m.date===r.date&&m.name.toLowerCase()===r.name.toLowerCase())){S.moments.push({date:r.date,type:r.type,name:r.name,since:r.since,photo:null});n++}return n}
+async function addFaces(files){let hit=0,made=0;const miss=[];
+ for(const file of files){const base=file.name.replace(/\.[^.]+$/,'').replace(/_+/g,' '),camera=/^(img|dsc|wa|vid|pxl|mvimg|screenshot|photo|received|whatsapp)\b|^(img|dsc)[- ]?\d/i.test(base);
+  const dt=camera?null:findDate(base),fw=words(dt&&!dt.bad?dt.rest:base);let best=0,found=[];
+  for(const m of S.moments){const nw=words(m.name);if(!nw.length||!fw.length||m.contoh)continue;
+   const all=(a,b)=>a.every(w=>b.includes(w)),sc=all(nw,fw)&&all(fw,nw)?3:all(nw,fw)?2:all(fw,nw)?1:0;
+   if(sc>best){best=sc;found=[m]}else if(sc&&sc===best)found.push(m)}
+  const same=new Set(found.map(m=>words(m.name).join(' '))).size===1;
+  let src;try{if(same||(dt&&!dt.bad))src=await shrink(file,500)}catch(e){}
+  if(src&&same){found.forEach(m=>m.photo=src);hit++}
+  else if(src){const r=parseLine(base);if(r?.date){S.moments.push({date:r.date,type:r.type,name:r.name,since:r.since,photo:src});made++}else miss.push(file.name)}
+  else miss.push(file.name)}
+ return{hit,made,miss}}
+const faceText=r=>[r.hit?`${r.hit} foto cocok dengan nama.`:'',r.made?`${r.made} momen baru dari nama file.`:'',r.miss.length?`Belum cocok: ${r.miss.slice(0,5).join(', ')}${r.miss.length>5?' dll.':''} (ganti nama filenya sesuai nama orang, atau pasang lewat daftar momen).`:''].filter(Boolean).join(' ');
+$('faces').onchange=async e=>{const f=[...e.target.files];if(!f.length)return;$('facesMsg').textContent='Memproses foto…';const r=await addFaces(f);$('facesMsg').textContent=faceText(r);e.target.value='';syncForm();changed()};
+
+let wKind='promo',wMode='baru';
+const WNAME={promo:['Nama perusahaan','mis. julexbz.com'],keluarga:['Nama keluarga','mis. Keluarga Besar H. Ahmad'],instansi:['Nama instansi','mis. Dinas Pendidikan Kota']};
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{wKind=b.dataset.kind;document.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('wNameL').textContent=WNAME[wKind][0];$('wName').placeholder=WNAME[wKind][1]});
+const wCheck=()=>{const{ok,bad}=parseList($('wList').value);$('wCheck').textContent=(ok.length?`✓ ${ok.length} tanggal terbaca. `:'')+(bad.length?`⚠ ${bad.length} baris belum terbaca: ${bad.slice(0,3).join(' | ')}`:'')};
+$('wList').oninput=wCheck;
+$('wFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('wList').value=(($('wList').value.trim()+'\n').replace(/^\n/,''))+await f.text();e.target.value='';wCheck()};
+function openWiz(mode){wMode=mode;$('wNew').hidden=mode!=='baru';$('wFaces').previousElementSibling.hidden=$('wFaces').hidden=false;$('wTitle').textContent=mode==='baru'?'Mau buat kalender apa?':'Isi tanggal otomatis';$('wGo').textContent=mode==='baru'?'✨ Buat kalender':'✨ Masukkan ke kalender';$('wNo').textContent=mode==='baru'?'Lewati, pilih template sendiri':'Batal';wCheck();$('wiz').showModal()}
+document.querySelectorAll('[data-wiz]').forEach(b=>b.onclick=()=>openWiz(b.dataset.wiz));
+const wSeen=()=>{try{localStorage.setItem('wizSeen','1')}catch(e){}};
+$('wNo').onclick=()=>{wSeen();$('wiz').close()};
+$('wGo').onclick=async()=>{const btn=$('wGo'),{ok}=parseList($('wList').value),faces=[...$('wFaces').files];
+ if(wMode==='tambah'&&!ok.length&&!faces.length){$('wCheck').textContent='Isi daftar atau pilih foto dulu.';return}
+ btn.disabled=true;try{
+  if(wMode==='baru'){const logo=$('wLogo').files[0],main=$('wMain').files[0],k=wKind==='keluarga'?'s_pDaftar_bunga':wKind==='instansi'?'s_pDaftar_kantor':'s_pDaftar_laut';
+   const logoSrc=logo?await read(logo):null,mainSrc=main?await shrink(main,2400):null;
+   const{name,...v}=THEMES[k];Object.assign(S,v,{theme:k,layout:LAYOUT_OF[k],sheets:'auto',kolase:'',sample:false,moments:S.moments.filter(m=>!m.contoh)});applySize(k);
+   S.company=$('wName').value.trim()||(wKind==='keluarga'?'Keluarga Besar':wKind==='instansi'?'Nama Instansi':'Nama Perusahaan');S.slogan=$('wSlogan').value.trim();S.contact=$('wContact').value.trim();S.logo=logoSrc;
+   if(mainSrc)S.photos.poster={src:mainSrc};else delete S.photos.poster;
+   page=0;slot=''}
+  addMoments(ok);const r=faces.length?await addFaces(faces):null;if(r)$('facesMsg').textContent=faceText(r);
+  wSeen();syncForm();changed();thumbs();$('wiz').close();
+  if(wMode==='baru')setPicked(S.theme);
+  const padat=BULAN.filter((_,i)=>monthMoms(i).length>24);
+  status(`Selesai: ${S.moments.length} momen ada di kalender.`+(r?' '+faceText(r):'')+(padat.length?` ${padat.join(', ')} sangat padat: cek di pratinjau, sebagian nama bisa diringkas jadi "+ lainnya".`:''));
+  if(r?.miss.length)showTab(1);
+  $('wList').value='';for(const id of['wFaces','wLogo','wMain'])$(id).value='';
+  fontsReady().then(render)}
+ catch(e){$('wCheck').textContent='Ada foto yang tidak bisa dibaca. Coba pakai JPG atau PNG.'}
+ btn.disabled=false};
+
 /* pemesanan */
 const CFG=window.CONFIG||{};
 const opt=()=>document.querySelector('[name=opt]:checked').value;
@@ -1397,7 +1513,7 @@ let itemPage='';
 
 kolaseButtons();syncForm();render();thumbs();
 (async()=>{try{const d=await idb('readonly');if(d){S={...structuredClone(DEF),...d};if(!FONTS.includes(S.fontHead))S.fontHead='Montserrat';if(!FONTS.includes(S.fontBody))S.fontBody='Poppins';S.bind=Math.max(10,+S.bind||12);syncForm()}}catch(e){}await fontsReady();
- const t=location.hash.match(/^#t-(\w+)$/)?.[1];if(t&&THEMES[t]){const{name,...v}=THEMES[t];Object.assign(S,v,{theme:t,layout:LAYOUT_OF[t]});applySize(t);page=pages()[0].key==='cover'?1:0;history.replaceState(null,'',location.pathname);syncForm();changed()}
+ const t=location.hash.match(/^#t-(\w+)$/)?.[1];let seen=1;try{seen=localStorage.getItem('wizSeen')}catch(e){}if(!seen&&!t)openWiz('baru');if(t&&THEMES[t]){const{name,...v}=THEMES[t];Object.assign(S,v,{theme:t,layout:LAYOUT_OF[t]});applySize(t);page=pages()[0].key==='cover'?1:0;history.replaceState(null,'',location.pathname);syncForm();changed()}
  render();thumbs();await allFonts();render();thumbs()})();
 document.fonts.ready.then(render);
 </script>
