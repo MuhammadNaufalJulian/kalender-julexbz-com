@@ -127,6 +127,8 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 #wKind button{text-align:left}#wKind small{margin:0}
 #wKind button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 #wTitle{outline:none}
+.donasi{display:block;text-align:center;margin-top:8px;padding:10px;border:1px solid #e8a33d;border-radius:8px;color:inherit;text-decoration:none;font-weight:600}
+.donasi[hidden],.donasiBox[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -314,6 +316,8 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 </div>
 </div>
 <div id="status" role="status"></div>
+<div class="donasiBox" hidden><small>Gratis dipakai. Kalau terbantu, boleh dukung seikhlasnya 🙏</small><a class="donasi" target="_blank" rel="noopener" hidden>☕ Donasi seikhlasnya</a></div>
+
 <label>Mau kalender jadi diantar ke rumah?</label>
 <button class="pri" id="order">Pesan kalender cetak →</button>
 </details>
@@ -377,6 +381,7 @@ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max
 <button type="button" class="pri" id="uJpg">🖼️ Gambar JPG (lihat dan bagikan di HP)</button>
 <small>PDF untuk dicetak, ZIP untuk percetakan yang mau mengedit. File masuk ke folder Unduhan.</small>
 <div id="uMsg" role="status" style="margin-top:8px;font-weight:600"></div>
+<div class="donasiBox" hidden><small>Gratis dipakai. Kalau terbantu, boleh dukung seikhlasnya 🙏</small><a class="donasi" target="_blank" rel="noopener" hidden>☕ Donasi seikhlasnya</a></div>
 <button type="button" id="uNo" style="width:100%;margin-top:8px">Tutup</button>
 </dialog>
 <dialog id="odlg">
@@ -1517,5 +1522,6 @@ kolaseButtons();syncForm();render();thumbs();
  render();thumbs();await allFonts();render();thumbs()})();
 document.fonts.ready.then(render);
 </script>
+<script src="donasi.js"></script>
 </body>
 </html>
